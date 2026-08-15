@@ -1,0 +1,115 @@
+# Estado de avance
+
+## Completado
+
+- Analisis del enunciado del proyecto.
+- Estructura de carpetas.
+- Backend inicial con Express.
+- Autenticacion por JWT.
+- Bloqueo temporal por intentos fallidos.
+- Roles y permisos.
+- Auditoria.
+- Endpoints base:
+  - login
+  - dashboard
+  - clientes
+  - vehiculos
+  - ordenes de trabajo
+  - productos
+  - ventas
+  - facturas
+  - reportes
+- Base de datos PostgreSQL:
+  - esquema normalizado
+  - claves primarias y foraneas
+  - indices
+  - vista de dashboard
+  - funcion transaccional de pagos
+  - datos de prueba
+- Frontend Flutter Web inicial:
+  - login
+  - panel
+  - listas principales
+  - grafico de ventas
+- Frontend web funcional en `/app-test`:
+  - login operativo
+  - dashboard
+  - consultas de clientes, vehiculos, ordenes, inventario, facturas y reportes
+  - crear cliente
+  - crear vehiculo
+  - crear recepcion
+  - crear orden de trabajo
+  - registrar venta con descuento de inventario
+  - generar factura automaticamente desde venta
+  - registrar pago
+  - interfaz visual mejorada para Centro Motor
+  - menu lateral organizado por consultas y operaciones
+  - tablas limpias y JSON tecnico oculto como depuracion
+  - mensajes claros de exito y error
+  - botones principales probados desde navegador
+  - modulos clave agregados al backend y frontend:
+    - diagnosticos
+    - cotizaciones
+    - compras con aumento de inventario
+    - garantias
+    - auditoria visible
+    - configuracion general
+    - reportes con graficos
+  - flujo prioritario implementado:
+    - Diagnostico -> Cotizacion -> Orden -> Factura
+    - Inventario -> Venta -> Factura
+    - Compra -> Aumenta inventario
+  - reportes presentables agregados:
+    - ventas por periodo
+    - ordenes por estado
+    - productos con bajo stock
+    - ingresos por mes
+    - trabajos por mecanico
+- Documentacion inicial:
+  - arquitectura
+  - instalacion
+  - configuracion de Neon PostgreSQL
+- Documentacion final preparada:
+  - analisis del problema
+  - requerimientos funcionales y no funcionales
+  - casos de uso
+  - diagrama de casos de uso
+  - modelo entidad-relacion
+  - diccionario de datos
+  - manual de instalacion
+  - manual de usuario
+  - manual tecnico
+  - evidencias de pruebas
+  - presentacion editable en PowerPoint
+- Validacion local del 09/08/2026:
+  - backend activo en `http://localhost:4000`
+  - `GET /health` respondio correctamente
+  - login de `admin` validado con JWT y permisos completos
+  - consultas principales probadas: dashboard, clientes, vehiculos, recepciones, diagnosticos, cotizaciones, ordenes, inventario, proveedores, compras, facturas, garantias, reportes, auditoria, configuracion y lookups
+  - flujo de prueba completado:
+    - cliente ID 54
+    - vehiculo ID 78
+    - recepcion REC-000084
+    - diagnostico ID 16
+    - cotizacion COT-000032
+    - orden OT-000182
+    - factura de orden FAC-000204
+    - compra ID 21
+    - venta VEN-000206
+    - factura de venta FAC-000206
+    - garantia ID 11
+    - pago registrado
+  - `/app-test` probado desde navegador integrado:
+    - inicio de sesion correcto
+    - dashboard cargando metricas reales
+    - reportes graficos visibles sin errores de consola
+    - 5 reportes graficos confirmados: ventas por periodo, ordenes por estado, productos con bajo stock, ingresos por mes y trabajos por mecanico
+
+## Pendiente inmediato
+
+- Preparar despliegue en Render usando Neon como PostgreSQL en linea.
+- Revisar ortografia/formato final y agregar capturas reales de pantalla en evidencias.
+
+## Observacion tecnica
+
+En esta computadora Flutter y Dart estan instalados, pero la CLI no respondio durante la prueba. Por velocidad y estabilidad, el frontend demostrable actual es la app web `/app-test`. La base de datos en linea esta en Neon PostgreSQL.

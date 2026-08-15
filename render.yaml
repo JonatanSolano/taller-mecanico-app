@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: taller-mecanico-api
+    env: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false
+
+  - type: web
+    name: taller-mecanico-frontend
+    env: static
+    rootDir: frontend_flutter
+    buildCommand: flutter build web --release --dart-define=API_URL=$API_URL
+    staticPublishPath: build/web
+    envVars:
+      - key: API_URL
+        sync: false
