@@ -8,3 +8,5 @@ build/
 coverage/
 npm-debug.log*
 backend-dev.log
+
+*.bak-*
