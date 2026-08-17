@@ -881,6 +881,38 @@
       display: none;
     }
 
+
+    /* Fix final: scroll real para menu lateral desplegable */
+    .sidebar {
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      min-height: 0 !important;
+      padding-bottom: 28px !important;
+      scrollbar-width: thin;
+    }
+
+    .nav-section {
+      overflow: visible !important;
+      flex-shrink: 0;
+    }
+
+    .nav-items {
+      min-height: 0;
+    }
+
+    @media (max-width: 920px) {
+      .sidebar {
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        padding-bottom: 42px !important;
+        -webkit-overflow-scrolling: touch;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -3688,6 +3720,7 @@ document.querySelectorAll('.nav-button').forEach(button => {
   </script>
 </body>
 </html>
+
 
 
 
