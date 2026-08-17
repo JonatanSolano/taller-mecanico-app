@@ -13,7 +13,7 @@ const clientSchema = z.object({
   fullName: z.string().min(3),
   identification: z.string().min(4),
   phone: z.string().optional().nullable(),
-  email: z.string().email().optional().nullable(),
+  email: z.string().email().nullable().optional(),
   address: z.string().optional().nullable()
 });
 
@@ -44,6 +44,74 @@ catalogRouter.post("/customers", requirePermission("customers.write"), async (re
     );
     await audit({ userId: req.user.id, module: "customers", action: "create", entity: "customer", entityId: rows[0].id, newValues: rows[0], req });
     res.status(201).json(rows[0]);
+  } catch (error) {
+    next(error);
+  }
+});
+
+
+catalogRouter.put("/customers/:id", requirePermission("customers.write"), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const data = clientSchema.parse(req.body);
+
+    const { rows } = await query(
+      `update customer
+       set customer_type = $1,
+           full_name = $2,
+           identification = $3,
+           phone = $4,
+           email = $5,
+           address = $6
+       where id = $7
+       returning *`,
+      [data.customerType, data.fullName, data.identification, data.phone, data.email, data.address, id]
+    );
+
+    if (rows.length === 0) return res.status(404).json({ message: "Cliente no encontrado" });
+
+    await audit({
+      userId: req.user.id,
+      module: "customers",
+      action: "update",
+      entity: "customer",
+      entityId: rows[0].id,
+      newValues: rows[0],
+      req
+    });
+
+    res.json(rows[0]);
+  } catch (error) {
+    next(error);
+  }
+});
+
+catalogRouter.patch("/customers/:id/active", requirePermission("customers.write"), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const active = Boolean(req.body.active);
+
+    const { rows } = await query(
+      `update customer
+       set active = $1
+       where id = $2
+       returning *`,
+      [active, id]
+    );
+
+    if (rows.length === 0) return res.status(404).json({ message: "Cliente no encontrado" });
+
+    await audit({
+      userId: req.user.id,
+      module: "customers",
+      action: active ? "activate" : "deactivate",
+      entity: "customer",
+      entityId: rows[0].id,
+      newValues: rows[0],
+      req
+    });
+
+    res.json(rows[0]);
   } catch (error) {
     next(error);
   }
@@ -97,6 +165,170 @@ catalogRouter.post("/vehicles", requirePermission("vehicles.write"), async (req,
   }
 });
 
+
+catalogRouter.put("/vehicles/:id", requirePermission("vehicles.write"), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const data = vehicleSchema.parse(req.body);
+
+    const previous = await query("select * from vehicle where id = $1", [id]);
+    if (previous.rows.length === 0) return res.status(404).json({ message: "Vehiculo no encontrado" });
+
+    const { rows } = await query(
+      `update vehicle set
+        customer_id = $1,
+        plate_number = $2,
+        vin = $3,
+        brand_id = $4,
+        model_id = $5,
+        year = $6,
+        vehicle_type_id = $7,
+        fuel_type_id = $8,
+        color = $9,
+        mileage = $10,
+        observations = $11
+       where id = $12
+       returning *`,
+      [data.customerId, data.plateNumber, data.vin, data.brandId, data.modelId, data.year, data.vehicleTypeId, data.fuelTypeId, data.color, data.mileage, data.observations, id]
+    );
+
+    await audit({
+      userId: req.user.id,
+      module: "vehicles",
+      action: "update",
+      entity: "vehicle",
+      entityId: rows[0].id,
+      oldValues: previous.rows[0],
+      newValues: rows[0],
+      req
+    });
+
+    res.json(rows[0]);
+  } catch (error) {
+    next(error);
+  }
+});
+
+catalogRouter.delete("/vehicles/:id", requirePermission("vehicles.write"), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+
+    const previous = await query("select * from vehicle where id = $1", [id]);
+    if (previous.rows.length === 0) return res.status(404).json({ message: "Vehiculo no encontrado" });
+
+    const { rows } = await query("delete from vehicle where id = $1 returning *", [id]);
+
+    await audit({
+      userId: req.user.id,
+      module: "vehicles",
+      action: "delete",
+      entity: "vehicle",
+      entityId: id,
+      oldValues: rows[0],
+      req
+    });
+
+    res.json({ message: "Vehiculo eliminado correctamente", vehicle: rows[0] });
+  } catch (error) {
+    if (error.code === "23503") {
+      return res.status(409).json({ message: "No se puede eliminar el vehiculo porque ya tiene recepciones, ordenes u operaciones relacionadas." });
+    }
+    next(error);
+  }
+});
+
+
+const settingsSchema = z.object({
+  workshopName: z.string().min(3),
+  legalIdentification: z.string().optional().nullable(),
+  phone: z.string().optional().nullable(),
+  email: z.string().email().nullable().optional(),
+  logoUrl: z.string().nullable().optional(),
+  taxRate: z.number().min(0).max(100),
+  currency: z.string().min(3).max(10),
+  warrantyDays: z.number().int().min(0).max(3650)
+});
+
+catalogRouter.get("/settings", requirePermission("settings.manage"), async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      `select id, workshop_name, legal_identification, address, phone, email, logo_url, tax_rate, currency, warranty_days
+       from workshop_setting
+       order by id
+       limit 1`
+    );
+
+    if (rows.length === 0) {
+      const created = await query(
+        `insert into workshop_setting (workshop_name, legal_identification, phone, email, logo_url, tax_rate, currency, warranty_days)
+         values ('Centro Motor', '3-101-999999', '2222-3333', 'info@centromotor.test', '/assets/centro-motor-logo.png', 13, 'CRC', 30)
+         returning id, workshop_name, legal_identification, address, phone, email, logo_url, tax_rate, currency, warranty_days`
+      );
+      return res.json(created.rows[0]);
+    }
+
+    res.json(rows[0]);
+  } catch (error) {
+    next(error);
+  }
+});
+
+catalogRouter.put("/settings", requirePermission("settings.manage"), async (req, res, next) => {
+  try {
+    const data = settingsSchema.parse(req.body);
+
+    const existing = await query("select id from workshop_setting order by id limit 1");
+    const settingId = existing.rows[0]?.id;
+
+    const params = [
+      data.workshopName,
+      data.legalIdentification || null,
+      data.phone || null,
+      data.email || null,
+      data.logoUrl || null,
+      data.taxRate,
+      data.currency.toUpperCase(),
+      data.warrantyDays
+    ];
+
+    const { rows } = settingId
+      ? await query(
+          `update workshop_setting
+           set workshop_name = $1,
+               legal_identification = $2,
+               phone = $3,
+               email = $4,
+               logo_url = $5,
+               tax_rate = $6,
+               currency = $7,
+               warranty_days = $8
+           where id = $9
+           returning id, workshop_name, legal_identification, address, phone, email, logo_url, tax_rate, currency, warranty_days`,
+          [...params, settingId]
+        )
+      : await query(
+          `insert into workshop_setting (workshop_name, legal_identification, phone, email, logo_url, tax_rate, currency, warranty_days)
+           values ($1,$2,$3,$4,$5,$6,$7,$8)
+           returning id, workshop_name, legal_identification, address, phone, email, logo_url, tax_rate, currency, warranty_days`,
+          params
+        );
+
+    await audit({
+      userId: req.user.id,
+      module: "settings",
+      action: "update",
+      entity: "workshop_setting",
+      entityId: rows[0].id,
+      newValues: rows[0],
+      req
+    });
+
+    res.json(rows[0]);
+  } catch (error) {
+    next(error);
+  }
+});
+
 catalogRouter.get("/lookups", async (req, res, next) => {
   try {
     const [brands, models, vehicleTypes, fuelTypes, services] = await Promise.all([
@@ -117,3 +349,4 @@ catalogRouter.get("/lookups", async (req, res, next) => {
     next(error);
   }
 });
+

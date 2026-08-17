@@ -100,6 +100,76 @@ operationsRouter.post("/receptions", requirePermission("receptions.write"), asyn
   }
 });
 
+operationsRouter.put("/receptions/:id", requirePermission("receptions.write"), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const data = receptionSchema.parse(req.body);
+
+    const previous = await query("select * from vehicle_reception where id = $1", [id]);
+    if (previous.rows.length === 0) return res.status(404).json({ message: "Recepcion no encontrada" });
+
+    const { rows } = await query(
+      `update vehicle_reception set
+        customer_id = $1,
+        vehicle_id = $2,
+        current_mileage = $3,
+        fuel_level = $4,
+        visit_reason = $5,
+        customer_problem = $6,
+        visible_damage = $7,
+        estimated_delivery_at = $8,
+        observations = $9
+       where id = $10
+       returning *`,
+      [data.customerId, data.vehicleId, data.currentMileage, data.fuelLevel, data.visitReason, data.customerProblem, data.visibleDamage, data.estimatedDeliveryAt, data.observations, id]
+    );
+
+    await audit({
+      userId: req.user.id,
+      module: "receptions",
+      action: "update",
+      entity: "vehicle_reception",
+      entityId: rows[0].id,
+      oldValues: previous.rows[0],
+      newValues: rows[0],
+      req
+    });
+
+    res.json(rows[0]);
+  } catch (error) {
+    next(error);
+  }
+});
+
+operationsRouter.delete("/receptions/:id", requirePermission("receptions.write"), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+
+    const previous = await query("select * from vehicle_reception where id = $1", [id]);
+    if (previous.rows.length === 0) return res.status(404).json({ message: "Recepcion no encontrada" });
+
+    const { rows } = await query("delete from vehicle_reception where id = $1 returning *", [id]);
+
+    await audit({
+      userId: req.user.id,
+      module: "receptions",
+      action: "delete",
+      entity: "vehicle_reception",
+      entityId: id,
+      oldValues: rows[0],
+      req
+    });
+
+    res.json({ message: "Recepcion eliminada correctamente", reception: rows[0] });
+  } catch (error) {
+    if (error.code === "23503") {
+      return res.status(409).json({ message: "No se puede eliminar la recepcion porque ya tiene diagnosticos, ordenes u operaciones relacionadas." });
+    }
+    next(error);
+  }
+});
+
+
 operationsRouter.get("/work-orders", requirePermission("work_orders.read"), async (req, res, next) => {
   try {
     const { rows } = await query(
@@ -150,6 +220,83 @@ operationsRouter.post("/work-orders", requirePermission("work_orders.write"), as
   }
 });
 
+operationsRouter.put("/work-orders/:id", requirePermission("work_orders.write"), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const data = workOrderSchema.parse(req.body);
+
+    const previous = await query("select * from work_order where id = $1", [id]);
+    if (previous.rows.length === 0) return res.status(404).json({ message: "Orden no encontrada" });
+    if (previous.rows[0].status === "invoiced") {
+      return res.status(409).json({ message: "No se puede modificar una orden facturada." });
+    }
+
+    const { rows } = await query(
+      `update work_order set
+        customer_id = $1,
+        vehicle_id = $2,
+        reception_id = $3,
+        priority = $4,
+        estimated_delivery_at = $5,
+        observations = $6
+       where id = $7
+       returning *`,
+      [data.customerId, data.vehicleId, data.receptionId, data.priority, data.estimatedDeliveryAt, data.observations, id]
+    );
+
+    await audit({
+      userId: req.user.id,
+      module: "work_orders",
+      action: "update",
+      entity: "work_order",
+      entityId: rows[0].id,
+      oldValues: previous.rows[0],
+      newValues: rows[0],
+      req
+    });
+
+    res.json(rows[0]);
+  } catch (error) {
+    next(error);
+  }
+});
+
+operationsRouter.delete("/work-orders/:id", requirePermission("work_orders.write"), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+
+    const previous = await query("select * from work_order where id = $1", [id]);
+    if (previous.rows.length === 0) return res.status(404).json({ message: "Orden no encontrada" });
+    if (previous.rows[0].status === "invoiced") {
+      return res.status(409).json({ message: "No se puede eliminar una orden facturada." });
+    }
+
+    const deleted = await withTransaction(async (client) => {
+      await client.query("delete from work_order_status_history where work_order_id = $1", [id]);
+      const { rows } = await client.query("delete from work_order where id = $1 returning *", [id]);
+      return rows[0];
+    });
+
+    await audit({
+      userId: req.user.id,
+      module: "work_orders",
+      action: "delete",
+      entity: "work_order",
+      entityId: id,
+      oldValues: deleted,
+      req
+    });
+
+    res.json({ message: "Orden eliminada correctamente", workOrder: deleted });
+  } catch (error) {
+    if (error.code === "23503") {
+      return res.status(409).json({ message: "No se puede eliminar la orden porque ya tiene facturas, garantias u operaciones relacionadas." });
+    }
+    next(error);
+  }
+});
+
+
 operationsRouter.get("/diagnostics", async (req, res, next) => {
   try {
     const { rows } = await query(
@@ -196,14 +343,92 @@ operationsRouter.post("/diagnostics", requirePermission("diagnostics.write"), as
   }
 });
 
+operationsRouter.put("/diagnostics/:id", requirePermission("diagnostics.write"), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const data = diagnosticSchema.parse(req.body);
+
+    const previous = await query("select * from diagnostic where id = $1", [id]);
+    if (previous.rows.length === 0) return res.status(404).json({ message: "Diagnostico no encontrado" });
+
+    const { rows } = await query(
+      `update diagnostic set
+        reception_id = $1,
+        vehicle_id = $2,
+        problems_found = $3,
+        tests_performed = $4,
+        possible_causes = $5,
+        recommendations = $6,
+        labor_estimated_hours = $7,
+        estimated_cost = $8,
+        status = $9
+       where id = $10
+       returning *`,
+      [data.receptionId, data.vehicleId, data.problemsFound, data.testsPerformed, data.possibleCauses, data.recommendations, data.laborEstimatedHours, data.estimatedCost, data.status, id]
+    );
+
+    await audit({
+      userId: req.user.id,
+      module: "diagnostics",
+      action: "update",
+      entity: "diagnostic",
+      entityId: rows[0].id,
+      oldValues: previous.rows[0],
+      newValues: rows[0],
+      req
+    });
+
+    res.json(rows[0]);
+  } catch (error) {
+    next(error);
+  }
+});
+
+operationsRouter.delete("/diagnostics/:id", requirePermission("diagnostics.write"), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+
+    const previous = await query("select * from diagnostic where id = $1", [id]);
+    if (previous.rows.length === 0) return res.status(404).json({ message: "Diagnostico no encontrado" });
+
+    const { rows } = await query("delete from diagnostic where id = $1 returning *", [id]);
+
+    await audit({
+      userId: req.user.id,
+      module: "diagnostics",
+      action: "delete",
+      entity: "diagnostic",
+      entityId: id,
+      oldValues: rows[0],
+      req
+    });
+
+    res.json({ message: "Diagnostico eliminado correctamente", diagnostic: rows[0] });
+  } catch (error) {
+    if (error.code === "23503") {
+      return res.status(409).json({ message: "No se puede eliminar el diagnostico porque ya tiene cotizaciones u operaciones relacionadas." });
+    }
+    next(error);
+  }
+});
+
+
 operationsRouter.get("/quotes", async (req, res, next) => {
   try {
     const { rows } = await query(
-      `select q.*, c.full_name as customer_name, v.plate_number, d.problems_found
+      `select q.*, c.full_name as customer_name, v.plate_number, d.problems_found,
+              qi.item_type, qi.description as item_description, qi.quantity, qi.unit_price, qi.tax_rate, qi.discount
        from quote q
        join customer c on c.id = q.customer_id
        join vehicle v on v.id = q.vehicle_id
        left join diagnostic d on d.id = q.diagnostic_id
+       left join lateral (
+         select item_type, description, quantity, unit_price, tax_rate, discount
+         from quote_item
+         where quote_id = q.id
+         order by id
+         limit 1
+       ) qi on true
        order by q.issue_date desc, q.id desc
        limit 100`
     );
@@ -262,6 +487,105 @@ operationsRouter.post("/quotes", async (req, res, next) => {
   }
 });
 
+operationsRouter.put("/quotes/:id", async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const data = quoteSchema.parse(req.body);
+
+    const previous = await query("select * from quote where id = $1", [id]);
+    if (previous.rows.length === 0) return res.status(404).json({ message: "Cotizacion no encontrada" });
+    if (previous.rows[0].status === "approved") {
+      return res.status(409).json({ message: "No se puede modificar una cotizacion aprobada porque ya genero una orden." });
+    }
+
+    const result = await withTransaction(async (client) => {
+      const subtotal = data.items.reduce((sum, item) => sum + item.quantity * item.unitPrice - item.discount, 0);
+      const tax = data.items.reduce((sum, item) => sum + ((item.quantity * item.unitPrice - item.discount) * item.taxRate / 100), 0);
+      const total = subtotal + tax;
+
+      const updated = await client.query(
+        `update quote set
+          diagnostic_id = $1,
+          customer_id = $2,
+          vehicle_id = $3,
+          subtotal = $4,
+          tax_total = $5,
+          total = $6,
+          observations = $7
+         where id = $8
+         returning *`,
+        [data.diagnosticId, data.customerId, data.vehicleId, subtotal, tax, total, data.observations, id]
+      );
+
+      await client.query("delete from quote_item where quote_id = $1", [id]);
+
+      for (const item of data.items) {
+        const lineBase = item.quantity * item.unitPrice - item.discount;
+        const lineTotal = lineBase + (lineBase * item.taxRate / 100);
+        await client.query(
+          `insert into quote_item
+            (quote_id, item_type, service_id, product_id, description, quantity, unit_price, tax_rate, discount, line_total)
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+          [id, item.itemType, item.serviceId, item.productId, item.description, item.quantity, item.unitPrice, item.taxRate, item.discount, lineTotal]
+        );
+      }
+
+      return updated.rows[0];
+    });
+
+    await audit({
+      userId: req.user.id,
+      module: "quotes",
+      action: "update",
+      entity: "quote",
+      entityId: result.id,
+      oldValues: previous.rows[0],
+      newValues: result,
+      req
+    });
+
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+});
+
+operationsRouter.delete("/quotes/:id", async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+
+    const previous = await query("select * from quote where id = $1", [id]);
+    if (previous.rows.length === 0) return res.status(404).json({ message: "Cotizacion no encontrada" });
+    if (previous.rows[0].status === "approved") {
+      return res.status(409).json({ message: "No se puede eliminar una cotizacion aprobada porque ya genero una orden." });
+    }
+
+    const deleted = await withTransaction(async (client) => {
+      await client.query("delete from quote_item where quote_id = $1", [id]);
+      const { rows } = await client.query("delete from quote where id = $1 returning *", [id]);
+      return rows[0];
+    });
+
+    await audit({
+      userId: req.user.id,
+      module: "quotes",
+      action: "delete",
+      entity: "quote",
+      entityId: id,
+      oldValues: deleted,
+      req
+    });
+
+    res.json({ message: "Cotizacion eliminada correctamente", quote: deleted });
+  } catch (error) {
+    if (error.code === "23503") {
+      return res.status(409).json({ message: "No se puede eliminar la cotizacion porque ya tiene ordenes u operaciones relacionadas." });
+    }
+    next(error);
+  }
+});
+
+
 operationsRouter.post("/quotes/:id/approve", requirePermission("quotes.approve"), async (req, res, next) => {
   try {
     const result = await withTransaction(async (client) => {
@@ -307,6 +631,17 @@ operationsRouter.post("/work-orders/:id/invoice", requirePermission("invoices.re
       if (!order.rows[0]) {
         const error = new Error("Orden no encontrada");
         error.status = 404;
+        throw error;
+      }
+      if (order.rows[0].status === "invoiced") {
+        const error = new Error("La orden ya esta facturada.");
+        error.status = 409;
+        throw error;
+      }
+      const existingInvoice = await client.query("select id, invoice_number from invoice where work_order_id = $1 limit 1", [order.rows[0].id]);
+      if (existingInvoice.rows[0]) {
+        const error = new Error("Esta orden ya tiene una factura generada: " + existingInvoice.rows[0].invoice_number);
+        error.status = 409;
         throw error;
       }
       const quoteItems = order.rows[0].quote_id
@@ -370,9 +705,19 @@ operationsRouter.get("/suppliers", async (req, res, next) => {
 operationsRouter.get("/purchases", async (req, res, next) => {
   try {
     const { rows } = await query(
-      `select p.*, s.business_name as supplier_name
+      `select p.*, s.business_name as supplier_name,
+              pi.product_id, pi.quantity, pi.unit_cost, pi.tax_rate, pi.discount,
+              pr.code as product_code, pr.name as product_name
        from purchase p
        join supplier s on s.id = p.supplier_id
+       left join lateral (
+         select product_id, quantity, unit_cost, tax_rate, discount
+         from purchase_item
+         where purchase_id = p.id
+         order by id
+         limit 1
+       ) pi on true
+       left join product pr on pr.id = pi.product_id
        order by p.purchase_date desc, p.id desc
        limit 100`
     );
@@ -388,7 +733,7 @@ const purchaseSchema = z.object({
   paymentMethod: z.string().default("cash"),
   items: z.array(z.object({
     productId: z.number().int(),
-    quantity: z.number().positive(),
+    quantity: z.number().int().positive(),
     unitCost: z.number().nonnegative(),
     taxRate: z.number().nonnegative().default(13),
     discount: z.number().nonnegative().default(0)
@@ -440,6 +785,65 @@ operationsRouter.post("/purchases", requirePermission("purchases.write"), async 
   }
 });
 
+operationsRouter.delete("/purchases/:id", requirePermission("purchases.write"), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+
+    const previous = await query("select * from purchase where id = $1", [id]);
+    if (previous.rows.length === 0) return res.status(404).json({ message: "Compra no encontrada" });
+
+    const result = await withTransaction(async (client) => {
+      const purchase = previous.rows[0];
+      const items = await client.query("select * from purchase_item where purchase_id = $1", [id]);
+
+      for (const item of items.rows) {
+        const stock = await client.query("select current_stock from product where id = $1 for update", [item.product_id]);
+        const previousStock = Number(stock.rows[0]?.current_stock || 0);
+
+        if (previousStock < Number(item.quantity)) {
+          const error = new Error("No se puede anular la compra porque el stock actual es menor que la cantidad comprada.");
+          error.status = 409;
+          throw error;
+        }
+
+        const newStock = previousStock - Number(item.quantity);
+
+        await client.query("update product set current_stock = current_stock - $1 where id = $2", [item.quantity, item.product_id]);
+
+        await client.query(
+          `insert into inventory_movement
+            (product_id, movement_type, quantity, user_id, reference_document, previous_stock, new_stock, observations)
+           values ($1,'adjustment',$2,$3,$4,$5,$6,'Anulacion de compra')`,
+          [item.product_id, item.quantity, req.user.id, purchase.supplier_invoice_number, previousStock, newStock]
+        );
+      }
+
+      await client.query("delete from purchase_item where purchase_id = $1", [id]);
+      const deleted = await client.query("delete from purchase where id = $1 returning *", [id]);
+
+      return { purchase: deleted.rows[0] };
+    });
+
+    await audit({
+      userId: req.user.id,
+      module: "purchases",
+      action: "void",
+      entity: "purchase",
+      entityId: id,
+      oldValues: result,
+      req
+    });
+
+    res.json({ message: "Compra anulada correctamente", result });
+  } catch (error) {
+    if (error.code === "23503") {
+      return res.status(409).json({ message: "No se puede anular la compra porque tiene operaciones relacionadas." });
+    }
+    next(error);
+  }
+});
+
+
 operationsRouter.get("/warranties", async (req, res, next) => {
   try {
     const { rows } = await query(
@@ -482,6 +886,73 @@ operationsRouter.post("/warranties", requirePermission("warranties.write"), asyn
   }
 });
 
+operationsRouter.put("/warranties/:id", requirePermission("warranties.write"), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const data = warrantySchema.parse(req.body);
+
+    const previous = await query("select * from warranty where id = $1", [id]);
+    if (previous.rows.length === 0) return res.status(404).json({ message: "Garantia no encontrada" });
+
+    const { rows } = await query(
+      `update warranty set
+        work_order_id = $1,
+        sale_id = $2,
+        product_id = $3,
+        end_date = $4,
+        conditions = $5,
+        observations = $6
+       where id = $7
+       returning *`,
+      [data.workOrderId, data.saleId, data.productId, data.endDate, data.conditions, data.observations, id]
+    );
+
+    await audit({
+      userId: req.user.id,
+      module: "warranties",
+      action: "update",
+      entity: "warranty",
+      entityId: rows[0].id,
+      oldValues: previous.rows[0],
+      newValues: rows[0],
+      req
+    });
+
+    res.json(rows[0]);
+  } catch (error) {
+    next(error);
+  }
+});
+
+operationsRouter.delete("/warranties/:id", requirePermission("warranties.write"), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+
+    const previous = await query("select * from warranty where id = $1", [id]);
+    if (previous.rows.length === 0) return res.status(404).json({ message: "Garantia no encontrada" });
+
+    const { rows } = await query("delete from warranty where id = $1 returning *", [id]);
+
+    await audit({
+      userId: req.user.id,
+      module: "warranties",
+      action: "delete",
+      entity: "warranty",
+      entityId: id,
+      oldValues: rows[0],
+      req
+    });
+
+    res.json({ message: "Garantia eliminada correctamente", warranty: rows[0] });
+  } catch (error) {
+    if (error.code === "23503") {
+      return res.status(409).json({ message: "No se puede eliminar la garantia porque tiene operaciones relacionadas." });
+    }
+    next(error);
+  }
+});
+
+
 operationsRouter.get("/audit-logs", requirePermission("audit.read"), async (req, res, next) => {
   try {
     const { rows } = await query(
@@ -502,7 +973,7 @@ const saleSchema = z.object({
   paymentMethod: z.string().default("cash"),
   items: z.array(z.object({
     productId: z.number().int(),
-    quantity: z.number().positive(),
+    quantity: z.number().int().positive(),
     unitPrice: z.number().nonnegative()
   })).min(1)
 });
@@ -524,7 +995,7 @@ operationsRouter.post("/sales", requirePermission("sales.write"), async (req, re
       for (const item of data.items) {
         const stock = await client.query("select current_stock from product where id = $1 for update", [item.productId]);
         if (!stock.rows[0] || Number(stock.rows[0].current_stock) < item.quantity) {
-          const error = new Error("Existencia insuficiente");
+          const error = new Error("Existencia insuficiente para registrar la venta.");
           error.status = 400;
           throw error;
         }
@@ -568,12 +1039,72 @@ operationsRouter.post("/sales", requirePermission("sales.write"), async (req, re
   }
 });
 
+operationsRouter.delete("/sales/:id", requirePermission("sales.write"), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+
+    const previous = await query("select * from sale where id = $1", [id]);
+    if (previous.rows.length === 0) return res.status(404).json({ message: "Venta no encontrada" });
+
+    const result = await withTransaction(async (client) => {
+      const sale = previous.rows[0];
+      const invoice = await client.query("select * from invoice where sale_id = $1 limit 1", [id]);
+      const items = await client.query("select * from sale_item where sale_id = $1", [id]);
+
+      for (const item of items.rows) {
+        const stock = await client.query("select current_stock from product where id = $1 for update", [item.product_id]);
+        const previousStock = Number(stock.rows[0]?.current_stock || 0);
+        const newStock = previousStock + Number(item.quantity);
+
+        await client.query("update product set current_stock = current_stock + $1 where id = $2", [item.quantity, item.product_id]);
+
+        await client.query(
+          `insert into inventory_movement
+            (product_id, movement_type, quantity, user_id, reference_document, previous_stock, new_stock, observations)
+           values ($1,'adjustment',$2,$3,$4,$5,$6,'Anulacion de venta directa')`,
+          [item.product_id, item.quantity, req.user.id, sale.sale_number, previousStock, newStock]
+        );
+      }
+
+      if (invoice.rows[0]) {
+        await client.query("delete from invoice_item where invoice_id = $1", [invoice.rows[0].id]);
+        await client.query("delete from invoice where id = $1", [invoice.rows[0].id]);
+      }
+
+      await client.query("delete from sale_item where sale_id = $1", [id]);
+      const deleted = await client.query("delete from sale where id = $1 returning *", [id]);
+
+      return { sale: deleted.rows[0], invoice: invoice.rows[0] || null };
+    });
+
+    await audit({
+      userId: req.user.id,
+      module: "sales",
+      action: "void",
+      entity: "sale",
+      entityId: id,
+      oldValues: result,
+      req
+    });
+
+    res.json({ message: "Venta anulada correctamente", result });
+  } catch (error) {
+    if (error.code === "23503") {
+      return res.status(409).json({ message: "No se puede anular la venta porque tiene operaciones relacionadas." });
+    }
+    next(error);
+  }
+});
+
+
 operationsRouter.get("/invoices", requirePermission("invoices.read"), async (req, res, next) => {
   try {
     const { rows } = await query(
-      `select i.*, c.full_name as customer_name
+      `select i.*, c.full_name as customer_name, wo.order_number, s.sale_number
        from invoice i
        left join customer c on c.id = i.customer_id
+       left join work_order wo on wo.id = i.work_order_id
+       left join sale s on s.id = i.sale_id
        order by i.issued_at desc
        limit 100`
     );
@@ -582,6 +1113,54 @@ operationsRouter.get("/invoices", requirePermission("invoices.read"), async (req
     next(error);
   }
 });
+
+operationsRouter.delete("/invoices/:id", requirePermission("invoices.read"), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+
+    const previous = await query("select * from invoice where id = $1", [id]);
+    if (previous.rows.length === 0) return res.status(404).json({ message: "Factura no encontrada" });
+
+    const invoice = previous.rows[0];
+
+    if (!invoice.work_order_id) {
+      return res.status(409).json({ message: "Solo se puede anular desde esta pantalla una factura generada por orden de trabajo." });
+    }
+
+    if (Number(invoice.balance_due) < Number(invoice.total)) {
+      return res.status(409).json({ message: "No se puede anular la factura porque ya tiene pagos registrados." });
+    }
+
+    const deleted = await withTransaction(async (client) => {
+      await client.query("delete from invoice_item where invoice_id = $1", [id]);
+      const { rows } = await client.query("delete from invoice where id = $1 returning *", [id]);
+      await client.query("update work_order set status = 'approved' where id = $1", [invoice.work_order_id]);
+      await client.query(
+        "insert into work_order_status_history (work_order_id, status, changed_by_user_id, observation) values ($1,'approved',$2,'Factura anulada y orden devuelta a aprobada')",
+        [invoice.work_order_id, req.user.id]
+      );
+      return rows[0];
+    });
+
+    await audit({
+      userId: req.user.id,
+      module: "invoices",
+      action: "void",
+      entity: "invoice",
+      entityId: id,
+      oldValues: deleted,
+      req
+    });
+
+    res.json({ message: "Factura anulada correctamente", invoice: deleted });
+  } catch (error) {
+    if (error.code === "23503") {
+      return res.status(409).json({ message: "No se puede anular la factura porque tiene pagos u operaciones relacionadas." });
+    }
+    next(error);
+  }
+});
+
 
 const paymentSchema = z.object({
   invoiceId: z.number().int(),

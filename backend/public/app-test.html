@@ -651,6 +651,236 @@
       .report-summary { grid-template-columns: 1fr; }
       .charts { grid-template-columns: 1fr; }
     }
+
+    /* Responsive navigation final */
+    .menu-toggle {
+      width: 42px;
+      min-width: 42px;
+      height: 42px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--nav);
+      color: white;
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+    }
+
+    body.sidebar-collapsed .app-shell {
+      grid-template-columns: 88px 1fr;
+    }
+
+    body.sidebar-collapsed .sidebar {
+      padding: 12px 8px;
+      gap: 10px;
+    }
+
+    body.sidebar-collapsed .brand {
+      justify-content: center;
+    }
+
+    body.sidebar-collapsed .brand img {
+      width: 54px;
+      height: 42px;
+    }
+
+    body.sidebar-collapsed .brand div,
+    body.sidebar-collapsed .login-card,
+    body.sidebar-collapsed .nav-group h2 {
+      display: none;
+    }
+
+    body.sidebar-collapsed .nav-group {
+      padding: 8px;
+    }
+
+    body.sidebar-collapsed .nav-button {
+      justify-content: center;
+      min-height: 38px;
+      padding: 9px 6px;
+      font-size: 0;
+    }
+
+    body.sidebar-collapsed .nav-button::before {
+      content: attr(data-short);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    @media (max-width: 920px) {
+      body.sidebar-collapsed .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .app-shell {
+        display: block;
+      }
+
+      .main {
+        min-height: 100vh;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .topbar-title {
+        flex: 1 1 180px;
+        min-width: 0;
+      }
+
+      .topbar-title h2 {
+        font-size: 18px;
+      }
+
+      .topbar-title p {
+        font-size: 12px;
+      }
+
+      .session-actions {
+        width: 100%;
+        justify-content: flex-start;
+      }
+
+      .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: min(86vw, 320px);
+        height: 100dvh;
+        overflow-y: auto;
+        z-index: 40;
+        transform: translateX(-105%);
+        transition: transform 0.2s ease;
+        box-shadow: 18px 0 34px rgba(15, 23, 42, 0.28);
+      }
+
+      body.sidebar-open .sidebar {
+        transform: translateX(0);
+      }
+
+      .sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 35;
+        background: rgba(15, 23, 42, 0.48);
+      }
+
+      body.sidebar-open .sidebar-backdrop {
+        display: block;
+      }
+
+      .workspace {
+        padding: 14px;
+      }
+
+      .panel,
+      .operation-card,
+      .report-card {
+        padding: 14px;
+      }
+
+      .toolbar,
+      .table-tools,
+      .filter-footer,
+      .form-actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .toolbar-actions,
+      .report-actions {
+        justify-content: flex-start;
+      }
+
+      .form-actions button,
+      .toolbar-actions button,
+      .report-actions button {
+        width: 100%;
+      }
+
+      .grid,
+      .form-grid,
+      .form-summary,
+      .customer-filters,
+      .report-summary,
+      .charts {
+        grid-template-columns: 1fr;
+      }
+
+      table {
+        min-width: 680px;
+      }
+    }
+
+
+    .nav-section {
+      overflow: hidden;
+    }
+
+    .nav-section-toggle {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 2px 0 10px;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0;
+      cursor: pointer;
+    }
+
+    .nav-section-toggle:hover {
+      color: #ffffff;
+    }
+
+    .nav-chevron {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255,255,255,0.08);
+      transition: transform 0.18s ease;
+    }
+
+    .nav-section.is-open .nav-chevron {
+      transform: rotate(180deg);
+    }
+
+    .nav-items {
+      display: grid;
+      gap: 8px;
+    }
+
+    .nav-section:not(.is-open) .nav-items {
+      display: none;
+    }
+
+    body.sidebar-collapsed .nav-section-toggle {
+      justify-content: center;
+      padding: 6px 0;
+    }
+
+    body.sidebar-collapsed .nav-section-toggle span:first-child {
+      display: none;
+    }
+
   </style>
 </head>
 <body>
@@ -668,8 +898,12 @@
         <div id="loginStatus" class="alert ok">Sesion iniciada</div>
       </div>
 
-      <div class="nav-group">
-        <h2>Consultas</h2>
+      <div class="nav-group nav-section is-open" data-nav-section="consultas">
+        <button type="button" class="nav-section-toggle" aria-expanded="true">
+          <span>Consultas</span>
+          <span class="nav-chevron">v</span>
+        </button>
+        <div class="nav-items">
         <button class="nav-button" data-view="dashboard">Panel principal</button>
         <button class="nav-button" data-view="customers">Clientes</button>
         <button class="nav-button" data-view="vehicles">Vehiculos</button>
@@ -686,10 +920,17 @@
         <button class="nav-button" data-view="reports-charts">Graficos</button>
         <button class="nav-button" data-view="audit">Auditoria</button>
         <button class="nav-button" data-view="settings">Configuracion</button>
+        <button class="nav-button" data-view="user-admin">Usuarios</button>
+      
+        </div>
       </div>
 
-      <div class="nav-group">
-        <h2>Operaciones</h2>
+      <div class="nav-group nav-section" data-nav-section="operaciones">
+        <button type="button" class="nav-section-toggle" aria-expanded="false">
+          <span>Operaciones</span>
+          <span class="nav-chevron">v</span>
+        </button>
+        <div class="nav-items">
         <button class="nav-button" data-form="customer">Crear cliente</button>
         <button class="nav-button" data-form="vehicle">Crear vehiculo</button>
         <button class="nav-button" data-form="reception">Crear recepcion</button>
@@ -701,11 +942,16 @@
         <button class="nav-button" data-form="purchase">Registrar compra</button>
         <button class="nav-button" data-form="warranty">Registrar garantia</button>
         <button class="nav-button" data-form="payment">Registrar pago</button>
+      
+        </div>
       </div>
     </aside>
 
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
     <main class="main">
       <header class="topbar">
+        <button type="button" class="menu-toggle" id="sidebarToggle" aria-label="Abrir menu" aria-expanded="false">&#9776;</button>
         <div class="topbar-title">
           <h2 id="pageTitle">Centro Motor</h2>
           <p id="pageSubtitle">Sistema web operativo conectado a Neon PostgreSQL.</p>
@@ -735,6 +981,66 @@
     let ready = false;
     let cache = { customers: [], vehicles: [], receptions: [], diagnostics: [], quotes: [], workOrders: [], products: [], suppliers: [], invoices: [], warranties: [], lookups: null };
     let currentReport = null;
+    let editingCustomerId = null;
+    let editingVehicleId = null;
+    let editingReceptionId = null;
+    let editingDiagnosticId = null;
+    let editingQuoteId = null;
+    let editingWorkOrderId = null;
+    let editingWarrantyId = null;
+
+
+    /* Responsive navigation script final */
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+
+    function mobileSidebarMode() {
+      return window.matchMedia('(max-width: 920px)').matches;
+    }
+
+    function closeSidebarMenu() {
+      document.body.classList.remove('sidebar-open');
+      if (sidebarToggle) sidebarToggle.setAttribute('aria-expanded', 'false');
+    }
+
+    if (sidebarToggle) {
+      sidebarToggle.addEventListener('click', () => {
+        if (mobileSidebarMode()) {
+          const open = document.body.classList.toggle('sidebar-open');
+          sidebarToggle.setAttribute('aria-expanded', String(open));
+        } else {
+          document.body.classList.toggle('sidebar-collapsed');
+        }
+      });
+    }
+
+    if (sidebarBackdrop) {
+      sidebarBackdrop.addEventListener('click', closeSidebarMenu);
+    }
+
+
+    document.querySelectorAll('.nav-section-toggle').forEach(button => {
+      button.addEventListener('click', () => {
+        const section = button.closest('.nav-section');
+        if (!section) return;
+        const open = section.classList.toggle('is-open');
+        button.setAttribute('aria-expanded', String(open));
+      });
+    });
+
+    document.querySelectorAll('.nav-button').forEach(button => {
+      const label = button.textContent.trim();
+      button.title = label;
+      button.dataset.short = label.split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase();
+      button.addEventListener('click', () => {
+        if (mobileSidebarMode()) closeSidebarMenu();
+      });
+    });
+
+    window.addEventListener('resize', () => {
+      if (!mobileSidebarMode()) closeSidebarMenu();
+    });
+
 
     const routes = {
       dashboard: { title: 'Panel principal', subtitle: 'Indicadores operativos y financieros.', path: '/api/dashboard', type: 'metrics' },
@@ -752,7 +1058,8 @@
       'reports-low-stock': { title: 'Productos con stock bajo', subtitle: 'Productos que requieren atencion de inventario.', path: '/api/reports/low-stock', columns: ['code', 'name', 'current_stock', 'min_stock'] },
       'reports-charts': { title: 'Reportes graficos', subtitle: 'Graficos operativos y financieros.', path: '/api/reports/charts', type: 'charts' },
       audit: { title: 'Auditoria', subtitle: 'Eventos recientes del sistema.', path: '/api/audit-logs', columns: ['id', 'event_at', 'username', 'module_name', 'action_name', 'entity_name', 'entity_id'] },
-      settings: { title: 'Configuracion general', subtitle: 'Parametros base del taller.', path: '/api/settings', type: 'settings' }
+      settings: { title: 'Configuracion general', subtitle: 'Personalizacion del taller, datos fiscales y parametros comerciales.', path: '/api/settings', type: 'settings' },
+      'user-admin': { title: 'Usuarios', subtitle: 'Administracion de usuarios, roles y accesos del sistema.', path: '/api/auth/admin/users', type: 'users' }
     };
 
     const formTitles = {
@@ -775,7 +1082,17 @@
     }
 
     function setActive(name) {
-      document.querySelectorAll('.nav-button').forEach(button => {
+  
+    document.querySelectorAll('.nav-section-toggle').forEach(button => {
+      button.addEventListener('click', () => {
+        const section = button.closest('.nav-section');
+        if (!section) return;
+        const open = section.classList.toggle('is-open');
+        button.setAttribute('aria-expanded', String(open));
+      });
+    });
+
+    document.querySelectorAll('.nav-button').forEach(button => {
         button.classList.toggle('active', button.dataset.view === name || button.dataset.form === name);
       });
     }
@@ -886,7 +1203,7 @@
         invoice_number: 'Factura', sale_number: 'Venta', product_name: 'Producto', end_date: 'Fin garantia',
         total: 'Total', balance_due: 'Saldo', day: 'Fecha', sales_count: 'Ventas', min_stock: 'Minimo',
         event_at: 'Fecha', username: 'Usuario', module_name: 'Modulo', action_name: 'Accion', entity_name: 'Entidad', entity_id: 'ID entidad',
-        workshop_name: 'Taller', tax_rate: 'Impuesto', currency: 'Moneda', warranty_days: 'Dias garantia'
+        workshop_name: 'Taller', legal_identification: 'Identificacion legal', logo_url: 'Logo', tax_rate: 'Impuesto', currency: 'Moneda', warranty_days: 'Dias garantia'
       }[key] || key;
     }
 
@@ -1035,8 +1352,8 @@
         '</div>' +
         '<div class="filter-footer"><div class="filter-tags">' + (summaryTags || '<span class="filter-tag">Busqueda general</span>') + '</div><span id="tableCount" class="table-count">' + rows.length + ' registros</span></div>' +
         '<div class="table-wrap"><table id="dataTable"><thead><tr>' + columns.map(c => '<th>' + escapeHtml(labelFor(c)) + '</th>').join('') +
-        '</tr></thead><tbody>' + rows.map(row => '<tr data-search="' + escapeHtml(searchText(row)) + '" data-primary="' + escapeHtml(primaryColumn ? String(row[primaryColumn] ?? '') : '') + '" data-secondary="' + escapeHtml(secondaryColumn ? String(row[secondaryColumn] ?? '') : '') + '" data-stock="' + escapeHtml(String(row.current_stock ?? '')) + '" data-min-stock="' + escapeHtml(String(row.min_stock ?? '')) + '" data-sort-text="' + escapeHtml(String(formatValue(textColumn, row[textColumn]) || '').toLowerCase()) + '" data-sort-date="' + escapeHtml(dateColumn ? String(row[dateColumn] ?? '') : '') + '" data-id="' + escapeHtml(String(row.id ?? '0')) + '">' + columns.map(c => '<td>' + formatCell(c, row[c]) + '</td>').join('') + '</tr>').join('') +
-        '</tbody></table></div><p class="pdf-note">Puedes combinar filtros, ordenar la consulta y generar una version en PDF desde el boton superior.</p></div>';
+        '</tr></thead><tbody>' + rows.map((row, index) => '<tr data-row-index="' + index + '" data-search="' + escapeHtml(searchText(row)) + '" data-primary="' + escapeHtml(primaryColumn ? String(row[primaryColumn] ?? '') : '') + '" data-secondary="' + escapeHtml(secondaryColumn ? String(row[secondaryColumn] ?? '') : '') + '" data-stock="' + escapeHtml(String(row.current_stock ?? '')) + '" data-min-stock="' + escapeHtml(String(row.min_stock ?? '')) + '" data-sort-text="' + escapeHtml(String(formatValue(textColumn, row[textColumn]) || '').toLowerCase()) + '" data-sort-date="' + escapeHtml(dateColumn ? String(row[dateColumn] ?? '') : '') + '" data-id="' + escapeHtml(String(row.id ?? '0')) + '">' + columns.map(c => '<td>' + formatCell(c, row[c]) + '</td>').join('') + '</tr>').join('') +
+        '</tbody></table></div><p class="pdf-note">Puedes combinar filtros, ordenar la consulta y generar un PDF solo con los registros filtrados.</p></div>';
     }
 
     function renderCustomersTable(rows, columns) {
@@ -1058,13 +1375,225 @@
         '</div>' +
         '<div class="filter-footer"><div class="filter-tags"><span class="filter-tag" id="customerTypeSummary">Todos los tipos</span><span class="filter-tag" id="customerStatusSummary">Todos los estados</span><span class="filter-tag" id="customerContactSummary">Todos los contactos</span></div><span id="customerCount" class="table-count">' + rows.length + ' registros</span></div>' +
         '<div class="table-wrap"><table id="dataTable"><thead><tr>' + columns.map(c => '<th>' + escapeHtml(labelFor(c)) + '</th>').join('') +
-        '</tr></thead><tbody>' + rows.map(row => '<tr data-search="' + escapeHtml(searchable(row)) + '" data-type="' + escapeHtml(row.customer_type || '') + '" data-active="' + String(Boolean(row.active)) + '" data-phone="' + escapeHtml(row.phone || '') + '" data-email="' + escapeHtml(row.email || '') + '" data-name="' + escapeHtml(String(row.full_name || '').toLowerCase()) + '" data-created="' + escapeHtml(row.created_at || '') + '">' + columns.map(c => '<td>' + formatCell(c, row[c]) + '</td>').join('') + '</tr>').join('') +
-        '</tbody></table></div><p class="pdf-note">Usa los filtros para preparar consultas por tipo, estado, contacto y busqueda combinada.</p></div>';
+        '</tr></thead><tbody>' + rows.map((row, index) => '<tr data-row-index="' + index + '" data-customer-id="' + escapeHtml(row.id) + '" data-search="' + escapeHtml(searchable(row)) + '" data-type="' + escapeHtml(row.customer_type || '') + '" data-active="' + String(Boolean(row.active)) + '" data-phone="' + escapeHtml(row.phone || '') + '" data-email="' + escapeHtml(row.email || '') + '" data-name="' + escapeHtml(String(row.full_name || '').toLowerCase()) + '" data-created="' + escapeHtml(row.created_at || '') + '">' + columns.map(c => '<td>' + formatCell(c, row[c]) + '</td>').join('') + '</tr>').join('') +
+        '</tbody></table></div><p class="pdf-note">Usa los filtros para preparar la consulta. El PDF incluira solo los clientes filtrados.</p></div>';
+    }
+
+
+
+    function renderUsersAdmin(users) {
+      const rows = Array.isArray(users) ? users : [];
+      return '<div class="report-card">' +
+        '<div class="form-grid">' +
+          '<label>Usuario<input id="newUsername" placeholder="usuario"></label>' +
+          '<label>Correo<input id="newUserEmail" placeholder="correo@taller.com"></label>' +
+          '<label>Contrasena<input id="newUserPassword" type="password" placeholder="Minimo 6 caracteres"></label>' +
+          '<label>Rol<select id="newUserRole"><option value="">Cargando roles...</option></select></label>' +
+        '</div>' +
+        '<div class="form-actions"><button type="button" class="action" id="createUserButton">Crear usuario</button><button type="button" class="ghost" id="reloadUsersButton">Actualizar lista</button></div>' +
+        '<div id="userAdminStatus" class="alert">Solo el administrador puede crear usuarios, cambiar contrasenas o activar/desactivar cuentas.</div>' +
+        '<div class="table-wrap"><table id="dataTable"><thead><tr><th>ID</th><th>Usuario</th><th>Correo</th><th>Roles</th><th>Activo</th><th>Ultimo acceso</th><th>Acciones</th></tr></thead><tbody>' +
+          rows.map(user => '<tr>' +
+            '<td>' + escapeHtml(user.id) + '</td>' +
+            '<td>' + escapeHtml(user.username || '') + '</td>' +
+            '<td>' + escapeHtml(user.email || '') + '</td>' +
+            '<td>' + escapeHtml(user.roles || '') + '</td>' +
+            '<td>' + formatValue('active', user.active) + '</td>' +
+            '<td>' + formatValue('last_login_at', user.last_login_at) + '</td>' +
+            '<td><button type="button" class="ghost" data-toggle-user="' + escapeHtml(user.id) + '" data-active="' + String(!user.active) + '">' + (user.active ? 'Desactivar' : 'Activar') + '</button> <button type="button" class="ghost" data-reset-password="' + escapeHtml(user.id) + '">Cambiar clave</button></td>' +
+          '</tr>').join('') +
+        '</tbody></table></div></div>';
+    }
+
+    async function loadUserRoles() {
+      const select = document.getElementById('newUserRole');
+      if (!select) return;
+      try {
+        const roles = await request('/api/auth/admin/roles');
+        select.innerHTML = '<option value="">Selecciona rol</option>' + roles.map(role => '<option value="' + escapeHtml(role.id) + '">' + escapeHtml(role.name + ' (' + role.code + ')') + '</option>').join('');
+      } catch (error) {
+        select.innerHTML = '<option value="">No disponible</option>';
+      }
+    }
+
+    async function createAdminUser() {
+      const status = document.getElementById('userAdminStatus');
+      try {
+        if (status) status.textContent = 'Creando usuario...';
+        const username = value('newUsername').trim();
+        const email = value('newUserEmail').trim();
+        const password = value('newUserPassword');
+        const roleId = Number(value('newUserRole'));
+
+        if (!username || !email || !password || !roleId) {
+          throw new Error('Completa usuario, correo, contrasena y rol.');
+        }
+
+        await request('/api/auth/admin/users', {
+          method: 'POST',
+          body: JSON.stringify({ username, email, password, roleId, active: true })
+        });
+
+        if (status) status.textContent = 'Usuario creado correctamente.';
+        await loadView('user-admin');
+      } catch (error) {
+        if (status) status.textContent = error.message;
+      }
+    }
+
+    async function toggleAdminUser(id, active) {
+      const status = document.getElementById('userAdminStatus');
+      try {
+        if (status) status.textContent = active ? 'Activando usuario...' : 'Desactivando usuario...';
+        await request('/api/auth/admin/users/' + id + '/active', {
+          method: 'PATCH',
+          body: JSON.stringify({ active })
+        });
+        await loadView('user-admin');
+      } catch (error) {
+        if (status) status.textContent = error.message;
+      }
+    }
+
+    async function resetAdminPassword(id) {
+      const password = prompt('Nueva contrasena para el usuario ID ' + id + ':');
+      if (!password) return;
+
+      const status = document.getElementById('userAdminStatus');
+      try {
+        if (status) status.textContent = 'Actualizando contrasena...';
+        await request('/api/auth/admin/users/' + id + '/password', {
+          method: 'PUT',
+          body: JSON.stringify({ password })
+        });
+        if (status) status.textContent = 'Contrasena actualizada correctamente.';
+      } catch (error) {
+        if (status) status.textContent = error.message;
+      }
+    }
+
+    function applyWorkshopBrand(settings) {
+      if (!settings) return;
+      const logo = settings.logo_url || '/assets/centro-motor-logo.png';
+      document.querySelectorAll('.brand img').forEach(img => {
+        img.src = logo;
+        img.alt = settings.workshop_name || 'Taller';
+      });
+      document.querySelectorAll('.brand h1').forEach(title => {
+        title.textContent = settings.workshop_name || 'Centro Motor';
+      });
+    }
+
+    function bindSettingsForm(settings) {
+      const button = document.getElementById('saveSettingsButton');
+      const status = document.getElementById('settingsStatus');
+      const logo = document.getElementById('settingLogoUrl');
+      const name = document.getElementById('settingWorkshopName');
+      const currency = document.getElementById('settingCurrency');
+      const warranty = document.getElementById('settingWarrantyDays');
+      const logoPreview = document.getElementById('settingLogoPreview');
+      const namePreview = document.getElementById('settingNamePreview');
+      const currencyPreview = document.getElementById('settingCurrencyPreview');
+      const warrantyPreview = document.getElementById('settingWarrantyPreview');
+
+      const updatePreview = () => {
+        if (logoPreview) logoPreview.src = logo.value.trim() || '/assets/centro-motor-logo.png';
+        if (namePreview) namePreview.textContent = name.value.trim() || 'Taller';
+        if (currencyPreview) currencyPreview.textContent = (currency.value.trim() || 'CRC').toUpperCase();
+        if (warrantyPreview) warrantyPreview.textContent = (warranty.value || 0) + ' dias';
+      };
+
+      [logo, name, currency, warranty].filter(Boolean).forEach(control => {
+        control.addEventListener('input', updatePreview);
+        control.addEventListener('change', updatePreview);
+      });
+
+      if (!button) return;
+      button.addEventListener('click', async () => {
+        try {
+          button.disabled = true;
+          status.className = 'alert';
+          status.textContent = 'Guardando configuracion...';
+
+          const payload = {
+            workshopName: requireText('settingWorkshopName', 'Nombre del taller', 3),
+            legalIdentification: value('settingLegalIdentification').trim(),
+            phone: value('settingPhone').trim(),
+            email: value('settingEmail').trim() || null,
+            logoUrl: value('settingLogoUrl').trim() || null,
+            taxRate: Number(value('settingTaxRate')),
+            currency: value('settingCurrency').trim().toUpperCase(),
+            warrantyDays: Number(value('settingWarrantyDays'))
+          };
+
+          if (!Number.isFinite(payload.taxRate) || payload.taxRate < 0 || payload.taxRate > 100) {
+            throw new Error('El impuesto debe estar entre 0 y 100.');
+          }
+
+          if (!payload.currency || payload.currency.length < 3) {
+            throw new Error('La moneda debe tener al menos 3 caracteres. Ejemplo: CRC o USD.');
+          }
+
+          if (!Number.isInteger(payload.warrantyDays) || payload.warrantyDays < 0) {
+            throw new Error('Los dias de garantia deben ser un numero entero mayor o igual a 0.');
+          }
+
+          const saved = await request('/api/settings', {
+            method: 'PUT',
+            body: JSON.stringify(payload)
+          });
+
+          currentReport = {
+            title: 'Configuracion general',
+            subtitle: 'Parametros actualizados del taller.',
+            data: saved,
+            type: 'settings'
+          };
+
+          applyWorkshopBrand(saved);
+          updatePreview();
+          status.className = 'alert ok';
+          status.textContent = 'Configuracion guardada correctamente.';
+        } catch (error) {
+          status.className = 'alert error';
+          status.textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      updatePreview();
+      applyWorkshopBrand(settings);
     }
 
     function renderSettings(data) {
       if (!data) return '<div class="empty">No hay configuracion registrada.</div>';
-      return renderTable([data], ['id', 'workshop_name', 'legal_identification', 'phone', 'email', 'tax_rate', 'currency', 'warranty_days']);
+      const logo = data.logo_url || '/assets/centro-motor-logo.png';
+      return '<div class="operation-card">' +
+        '<p class="section-title">Datos generales del taller</p>' +
+        '<div class="form-grid">' +
+          '<label>Logo URL<input id="settingLogoUrl" value="' + escapeHtml(logo) + '" placeholder="/assets/centro-motor-logo.png"></label>' +
+          '<label>Nombre del taller<input id="settingWorkshopName" value="' + escapeHtml(data.workshop_name || '') + '"></label>' +
+          '<label>Identificacion legal<input id="settingLegalIdentification" value="' + escapeHtml(data.legal_identification || '') + '"></label>' +
+          '<label>Telefono<input id="settingPhone" value="' + escapeHtml(data.phone || '') + '"></label>' +
+          '<label>Correo<input id="settingEmail" type="email" value="' + escapeHtml(data.email || '') + '"></label>' +
+          '<label>Impuesto %<input id="settingTaxRate" type="number" min="0" max="100" step="0.01" value="' + escapeHtml(data.tax_rate ?? 13) + '"></label>' +
+          '<label>Moneda<input id="settingCurrency" value="' + escapeHtml(data.currency || 'CRC') + '" maxlength="10"></label>' +
+          '<label>Dias garantia<input id="settingWarrantyDays" type="number" min="0" step="1" value="' + escapeHtml(data.warranty_days ?? 30) + '"></label>' +
+        '</div>' +
+        '<div class="form-summary">' +
+          '<div><span>Vista previa</span><strong><img id="settingLogoPreview" src="' + escapeHtml(logo) + '" alt="Logo taller" style="max-width:120px;max-height:70px;object-fit:contain;background:white;border:1px solid #d7dee8;border-radius:8px;padding:6px"></strong></div>' +
+          '<div><span>Taller actual</span><strong id="settingNamePreview">' + escapeHtml(data.workshop_name || 'Taller') + '</strong></div>' +
+          '<div><span>Moneda</span><strong id="settingCurrencyPreview">' + escapeHtml(data.currency || 'CRC') + '</strong></div>' +
+          '<div><span>Garantia</span><strong id="settingWarrantyPreview">' + escapeHtml(data.warranty_days ?? 30) + ' dias</strong></div>' +
+        '</div>' +
+        '<div class="form-actions">' +
+          '<button type="button" class="action" id="saveSettingsButton">Guardar configuracion</button>' +
+          '<button type="button" class="ghost" data-print-report>Generar PDF</button>' +
+        '</div>' +
+        '<div id="settingsStatus" class="alert">Modifica los datos y guarda la configuracion del taller.</div>' +
+        '<p class="pdf-note">Estos datos permiten adaptar el sistema para otro taller sin cambiar el codigo.</p>' +
+      '</div>';
     }
 
     function money(value) {
@@ -1162,6 +1691,7 @@
         if (summaries.primary && primary) summaries.primary.textContent = primary.disabled || !primary.value ? summaries.primary.dataset.default : selectedLabel(primary);
         if (summaries.secondary && secondary) summaries.secondary.textContent = secondary.disabled || !secondary.value ? summaries.secondary.dataset.default : selectedLabel(secondary);
         if (summaries.stock && stock) summaries.stock.textContent = stock.disabled || !stock.value ? summaries.stock.dataset.default : selectedLabel(stock);
+        updateFilteredReportFromRows(rows, rows.length);
       };
       [input, primary, secondary, stock, sort].filter(Boolean).forEach(control => {
         control.addEventListener('input', apply);
@@ -1234,6 +1764,7 @@
         summaries.type.textContent = type.value ? 'Tipo: ' + label(type) : 'Todos los tipos';
         summaries.status.textContent = status.value ? 'Estado: ' + label(status) : 'Todos los estados';
         summaries.contact.textContent = contact.value ? 'Contacto: ' + label(contact) : 'Todos los contactos';
+        updateFilteredReportFromRows(rows, rows.length);
       };
 
       [search, type, status, contact, sort].forEach(control => control.addEventListener('input', apply));
@@ -1249,6 +1780,19 @@
       });
       apply();
       search.focus();
+    }
+
+
+    function updateFilteredReportFromRows(rowElements, totalRows) {
+      if (!currentReport || !Array.isArray(currentReport.data)) return;
+      const visibleRows = rowElements
+        .filter(row => row.style.display !== 'none')
+        .map(row => currentReport.data[Number(row.dataset.rowIndex)])
+        .filter(Boolean);
+
+      currentReport.filteredData = visibleRows;
+      currentReport.filteredCount = visibleRows.length;
+      currentReport.totalCount = totalRows || currentReport.data.length;
     }
 
     function reportTableForPrint(rows, columns) {
@@ -1295,8 +1839,9 @@
         alert('Primero abre una consulta o reporte.');
         return;
       }
-      const { title, subtitle, data, columns, type } = currentReport;
+      const { title, subtitle, data, columns, type, filteredData, filteredCount, totalCount } = currentReport;
       let bodyHtml = '';
+      let printSubtitle = subtitle;
       if (type === 'metrics') {
         const rows = Object.entries(data || {}).map(([key, value]) => ({ indicador: labelFor(key), valor: value }));
         bodyHtml = reportTableForPrint(rows, ['indicador', 'valor']);
@@ -1310,11 +1855,15 @@
         ];
         bodyHtml = sections.map(([sectionTitle, rows, cols]) => '<div class="section"><h3>' + escapeHtml(sectionTitle) + '</h3>' + reportTableForPrint(rows, cols) + '</div>').join('');
       } else if (type === 'settings') {
-        bodyHtml = reportTableForPrint(data ? [data] : [], ['id', 'workshop_name', 'legal_identification', 'phone', 'email', 'tax_rate', 'currency', 'warranty_days']);
+        bodyHtml = reportTableForPrint(data ? [data] : [], ['id', 'workshop_name', 'legal_identification', 'phone', 'email', 'logo_url', 'tax_rate', 'currency', 'warranty_days']);
       } else {
-        bodyHtml = reportTableForPrint(data, columns || []);
+        const rowsToPrint = Array.isArray(filteredData) ? filteredData : data;
+        if (Array.isArray(filteredData)) {
+          printSubtitle = subtitle + ' | Filtro actual: ' + filteredCount + ' de ' + totalCount + ' registros';
+        }
+        bodyHtml = reportTableForPrint(rowsToPrint, columns || []);
       }
-      printDocument(title, subtitle, bodyHtml);
+      printDocument(title, printSubtitle, bodyHtml);
     }
 
     function printCurrentForm() {
@@ -1486,13 +2035,16 @@
             ? renderCharts(data)
             : config.type === 'settings'
               ? renderSettings(data)
-              : name === 'customers'
+              : config.type === 'users'
+                ? renderUsersAdmin(data)
+                : name === 'customers'
                 ? renderCustomersTable(data, config.columns)
                 : renderTable(data, config.columns);
         currentReport = { title: config.title, subtitle: config.subtitle, data, columns: config.columns, type: config.type || 'table' };
         content.innerHTML = renderToolbar(config.title, config.subtitle, printAction) + body + debugJson(data);
         if (name === 'customers') bindCustomerFilters();
         else bindTableSearch();
+        if (config.type === 'users') loadUserRoles();
       } catch (error) {
         currentReport = null;
         content.innerHTML = renderToolbar(config.title, config.subtitle) + '<div class="alert error">' + error.message + '</div>';
@@ -1522,26 +2074,30 @@
       const approvedQuoteOptions = options(cache.quotes.filter(q => q.status === 'approved'), q => q.quote_number + ' - ' + q.customer_name);
       const workOrderOptions = options(cache.workOrders.filter(o => o.status !== 'invoiced'), o => o.order_number + ' - ' + o.customer_name + ' - ' + o.status);
       const supplierOptions = options(cache.suppliers, s => s.business_name);
+      const purchaseOptions = options(cache.purchases, p => p.supplier_invoice_number + ' - ' + (p.supplier_name || 'Proveedor') + ' - ' + p.total);
       const productOptions = options(cache.products.filter(p => Number(p.current_stock) > 0), p => p.code + ' - ' + p.name + ' (stock ' + p.current_stock + ')');
       const productAllOptions = options(cache.products, p => p.code + ' - ' + p.name + ' (stock ' + p.current_stock + ')');
       const invoiceOptions = options(cache.invoices.filter(i => Number(i.balance_due) > 0), i => i.invoice_number + ' - saldo ' + i.balance_due);
+      const warrantyOptions = options(cache.warranties, w => 'Garantia ' + w.id + ' - ' + (w.order_number || w.sale_number || w.product_name || 'Sin referencia'));
+      const invoiceOrderInvoiceOptions = options(cache.invoices.filter(i => i.work_order_id), i => i.invoice_number + ' - ' + (i.order_number || 'Orden') + ' - ' + (i.customer_name || 'Cliente'));
+      const saleInvoiceOptions = options(cache.invoices.filter(i => i.sale_id), i => (i.sale_number || i.invoice_number) + ' - ' + (i.customer_name || 'Cliente') + ' - ' + i.total);
       const brandOptions = options(cache.lookups.brands, b => b.name);
       const modelOptions = options(cache.lookups.models, m => m.name);
       const typeOptions = options(cache.lookups.vehicleTypes, t => t.name);
       const fuelOptions = options(cache.lookups.fuelTypes, f => f.name);
 
       const forms = {
-        customer: '<div class="form-grid"><label>Tipo<select id="customerType"><option value="physical">Fisico</option><option value="legal">Juridico</option></select></label><label>Nombre<input id="fullName" value="Cliente Nuevo"></label><label>Identificacion<input id="identification" value="CLI-' + Date.now().toString().slice(-6) + '"></label><label>Telefono<input id="phone" value="8888-0000"></label><label>Correo<input id="email" value="cliente.nuevo@correo.test"></label><label>Direccion<input id="address" value="San Jose"></label></div><div class="form-actions"><button type="button" class="action" data-submit="customer">Guardar cliente</button><button type="button" class="ghost" data-view="customers">Ver clientes</button></div>',
-        vehicle: '<div class="form-grid"><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Placa<input id="plateNumber" value="CM-' + Date.now().toString().slice(-4) + '"></label><label>VIN<input id="vin" value="VINCM' + Date.now().toString().slice(-8) + '"></label><label>Marca<select id="brandId">' + brandOptions + '</select></label><label>Modelo<select id="modelId">' + modelOptions + '</select></label><label>Ano<input id="year" type="number" min="1950" value="2020"></label><label>Tipo<select id="vehicleTypeId">' + typeOptions + '</select></label><label>Combustible<select id="fuelTypeId">' + fuelOptions + '</select></label><label>Color<input id="color" value="Gris"></label><label>Kilometraje<input id="mileage" type="number" min="0" value="50000"></label></div><div class="form-actions"><button type="button" class="action" data-submit="vehicle">Guardar vehiculo</button><button type="button" class="ghost" data-view="vehicles">Ver vehiculos</button></div>',
-        reception: '<div class="form-grid"><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Vehiculo<select id="vehicleId">' + vehicleOptions + '</select></label><label>Kilometraje actual<input id="currentMileage" type="number" min="0" value="50500"></label><label>Nivel combustible<input id="fuelLevel" value="Medio"></label></div><label>Motivo visita<textarea id="visitReason">Revision general</textarea></label><label>Problema indicado<textarea id="customerProblem">Ruido al frenar</textarea></label><label>Observaciones<textarea id="observations">Recepcion creada desde app de prueba</textarea></label><div class="form-actions"><button type="button" class="action" data-submit="reception">Guardar recepcion</button></div>',
-        diagnostic: '<div class="form-grid"><label>Recepcion<select id="receptionId">' + receptionOptions + '</select></label><label>Vehiculo<select id="vehicleId">' + vehicleOptions + '</select></label><label>Horas estimadas<input id="laborEstimatedHours" type="number" min="0" step="0.25" value="3"></label><label>Costo estimado<input id="estimatedCost" type="number" min="0" step="100" value="45000"></label></div><label>Problemas encontrados<textarea id="problemsFound">Desgaste en frenos delanteros y vibracion al detenerse</textarea></label><label>Pruebas realizadas<textarea id="testsPerformed">Prueba de ruta, inspeccion visual y medicion de pastillas</textarea></label><label>Causas posibles<textarea id="possibleCauses">Pastillas desgastadas y discos cristalizados</textarea></label><label>Recomendaciones<textarea id="recommendations">Cambio de pastillas, rectificacion de discos y prueba final</textarea></label><div class="form-actions"><button type="button" class="action" data-submit="diagnostic">Guardar diagnostico</button><button type="button" class="ghost" data-view="diagnostics">Ver diagnosticos</button></div>',
-        quote: '<div class="form-grid"><label>Diagnostico<select id="diagnosticId">' + diagnosticOptions + '</select></label><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Vehiculo<select id="vehicleId">' + vehicleOptions + '</select></label><label>Tipo item<select id="itemType"><option value="labor">Mano de obra</option><option value="service">Servicio</option><option value="product">Producto</option></select></label><label>Descripcion<input id="description" value="Reparacion segun diagnostico"></label><label>Cantidad<input id="quantity" type="number" min="1" step="1" value="1"></label><label>Precio unitario<input id="unitPrice" type="number" min="0" step="100" value="45000"></label><label>Cotizacion para aprobar<select id="quoteToApproveId">' + quoteOptions + '</select></label></div><label>Observaciones<textarea id="observations">Cotizacion generada desde diagnostico tecnico</textarea></label><div class="form-actions"><button type="button" class="action" data-submit="quote">Guardar cotizacion</button><button type="button" class="ghost" data-submit="approveQuote">Aprobar cotizacion seleccionada</button><button type="button" class="ghost" data-view="quotes">Ver cotizaciones</button></div>',
-        workOrder: '<div class="form-grid"><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Vehiculo<select id="vehicleId">' + vehicleOptions + '</select></label><label>Prioridad<select id="priority"><option value="normal">Normal</option><option value="high">Alta</option><option value="urgent">Urgente</option><option value="low">Baja</option></select></label></div><label>Observaciones<textarea id="observations">Orden creada desde app de prueba</textarea></label><div class="form-actions"><button type="button" class="action" data-submit="workOrder">Guardar orden</button><button type="button" class="ghost" data-view="work-orders">Ver ordenes</button></div>',
-        invoiceOrder: '<div class="form-grid"><label>Orden aprobada/en proceso<select id="workOrderId">' + workOrderOptions + '</select></label></div><div class="form-actions"><button type="button" class="action" data-submit="invoiceOrder">Generar factura de orden</button><button type="button" class="ghost" data-view="invoices">Ver facturas</button></div>',
-        sale: '<div class="form-grid"><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Producto<select id="productId">' + productOptions + '</select></label><label>Cantidad<input id="quantity" type="number" value="1" min="1" step="1"></label><label>Precio unitario<input id="unitPrice" type="number" min="0" step="100" value="' + (cache.products[0]?.sale_price || 5000) + '"></label><label>Forma de pago<select id="paymentMethod"><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="transfer">Transferencia</option><option value="sinpe">Sinpe Movil</option></select></label></div><div class="form-actions"><button type="button" class="action" data-submit="sale">Registrar venta y factura</button><button type="button" class="ghost" data-view="invoices">Ver facturas</button></div>',
-        purchase: '<div class="form-grid"><label>Proveedor<select id="supplierId">' + supplierOptions + '</select></label><label>Factura proveedor<input id="supplierInvoiceNumber" value="COMP-' + Date.now().toString().slice(-6) + '"></label><label>Producto<select id="productId">' + productAllOptions + '</select></label><label>Cantidad<input id="quantity" type="number" min="1" step="1" value="3"></label><label>Costo unitario<input id="unitCost" type="number" min="0" step="100" value="2500"></label><label>Forma de pago<select id="paymentMethod"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="credit">Credito</option></select></label></div><div class="form-actions"><button type="button" class="action" data-submit="purchase">Registrar compra y aumentar stock</button><button type="button" class="ghost" data-view="products">Ver inventario</button></div>',
-        warranty: '<div class="form-grid"><label>Orden<select id="workOrderId">' + workOrderOptions + '</select></label><label>Producto<select id="productId">' + productAllOptions + '</select></label><label>Fecha fin<input id="endDate" type="date" value="' + new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10) + '"></label></div><label>Condiciones<textarea id="conditions">Garantia valida por defecto de fabricacion o trabajo realizado, no cubre mal uso.</textarea></label><label>Observaciones<textarea id="observations">Garantia registrada desde app web</textarea></label><div class="form-actions"><button type="button" class="action" data-submit="warranty">Guardar garantia</button><button type="button" class="ghost" data-view="warranties">Ver garantias</button></div>',
-        payment: '<div class="form-grid"><label>Factura pendiente<select id="invoiceId">' + invoiceOptions + '</select></label><label>Monto<input id="amount" type="number" min="1" step="100" value="1000"></label><label>Forma de pago<select id="paymentMethod"><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="transfer">Transferencia</option><option value="sinpe">Sinpe Movil</option></select></label><label>Referencia<input id="referenceNumber" value="PAGO-WEB"></label></div><div class="form-actions"><button type="button" class="action" data-submit="payment">Registrar pago</button><button type="button" class="ghost" data-view="invoices">Ver facturas</button></div>'
+        customer: '<div class="form-grid"><label>Cliente existente<select id="customerEditId"><option value="">Nuevo cliente</option>' + customerOptions + '</select></label><label>Tipo<select id="customerType"><option value="physical">Fisico</option><option value="legal">Juridico</option></select></label><label>Nombre<input id="fullName" value="Cliente Nuevo"></label><label>Identificacion<input id="identification" value="CLI-' + Date.now().toString().slice(-6) + '"></label><label>Telefono<input id="phone" value="8888-0000"></label><label>Correo<input id="email" value="cliente.nuevo@correo.test"></label><label>Direccion<input id="address" value="San Jose"></label><label>Estado<select id="customerActive"><option value="true">Activo</option><option value="false">Inactivo</option></select></label></div><div class="form-actions"><button type="button" class="ghost" id="loadCustomerButton">Cargar cliente</button><button type="button" class="ghost" id="newCustomerButton">Nuevo cliente</button><button type="button" class="action" data-submit="customer">Guardar cliente</button><button type="button" class="ghost" id="toggleCustomerButton">Desactivar / Activar</button><button type="button" class="ghost" data-view="customers">Ver clientes</button></div>',
+        vehicle: '<div class="form-grid"><label>Vehiculo existente<select id="vehicleEditId"><option value="">Nuevo vehiculo</option>' + vehicleOptions + '</select></label><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Placa<input id="plateNumber" value="CM-' + Date.now().toString().slice(-4) + '"></label><label>VIN<input id="vin" value="VINCM' + Date.now().toString().slice(-8) + '"></label><label>Marca<select id="brandId">' + brandOptions + '</select></label><label>Modelo<select id="modelId">' + modelOptions + '</select></label><label>Ano<input id="year" type="number" min="1950" value="2020"></label><label>Tipo<select id="vehicleTypeId">' + typeOptions + '</select></label><label>Combustible<select id="fuelTypeId">' + fuelOptions + '</select></label><label>Color<input id="color" value="Gris"></label><label>Kilometraje<input id="mileage" type="number" min="0" value="50000"></label></div><div class="form-actions"><button type="button" class="ghost" id="loadVehicleButton">Cargar vehiculo</button><button type="button" class="ghost" id="newVehicleButton">Nuevo vehiculo</button><button type="button" class="action" data-submit="vehicle">Guardar vehiculo</button><button type="button" class="ghost" id="deleteVehicleButton">Eliminar vehiculo</button><button type="button" class="ghost" data-view="vehicles">Ver vehiculos</button></div>',
+        reception: '<div class="form-grid"><label>Recepcion existente<select id="receptionEditId"><option value="">Nueva recepcion</option>' + receptionOptions + '</select></label><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Vehiculo<select id="vehicleId">' + vehicleOptions + '</select></label><label>Kilometraje actual<input id="currentMileage" type="number" min="0" value="50500"></label><label>Nivel combustible<input id="fuelLevel" value="Medio"></label></div><label>Motivo visita<textarea id="visitReason">Revision general</textarea></label><label>Problema indicado<textarea id="customerProblem">Ruido al frenar</textarea></label><label>Danos visibles<textarea id="visibleDamage">Sin danos visibles reportados</textarea></label><label>Observaciones<textarea id="observations">Recepcion creada desde app de prueba</textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadReceptionButton">Cargar recepcion</button><button type="button" class="ghost" id="newReceptionButton">Nueva recepcion</button><button type="button" class="action" data-submit="reception">Guardar recepcion</button><button type="button" class="ghost" id="deleteReceptionButton">Eliminar recepcion</button><button type="button" class="ghost" data-view="receptions">Ver recepciones</button></div>',
+        diagnostic: '<div class="form-grid"><label>Diagnostico existente<select id="diagnosticEditId"><option value="">Nuevo diagnostico</option>' + diagnosticOptions + '</select></label><label>Recepcion<select id="receptionId">' + receptionOptions + '</select></label><label>Vehiculo<select id="vehicleId">' + vehicleOptions + '</select></label><label>Estado<select id="diagnosticStatus"><option value="pending">Pendiente</option><option value="approved">Aprobado</option><option value="rejected">Rechazado</option></select></label><label>Horas estimadas<input id="laborEstimatedHours" type="number" min="0" step="0.25" value="3"></label><label>Costo estimado<input id="estimatedCost" type="number" min="0" step="100" value="45000"></label></div><label>Problemas encontrados<textarea id="problemsFound">Desgaste en frenos delanteros y vibracion al detenerse</textarea></label><label>Pruebas realizadas<textarea id="testsPerformed">Prueba de ruta, inspeccion visual y medicion de pastillas</textarea></label><label>Causas posibles<textarea id="possibleCauses">Pastillas desgastadas y discos cristalizados</textarea></label><label>Recomendaciones<textarea id="recommendations">Cambio de pastillas, rectificacion de discos y prueba final</textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadDiagnosticButton">Cargar diagnostico</button><button type="button" class="ghost" id="newDiagnosticButton">Nuevo diagnostico</button><button type="button" class="action" data-submit="diagnostic">Guardar diagnostico</button><button type="button" class="ghost" id="deleteDiagnosticButton">Eliminar diagnostico</button><button type="button" class="ghost" data-view="diagnostics">Ver diagnosticos</button></div>',
+        quote: '<div class="form-grid"><label>Cotizacion existente<select id="quoteEditId"><option value="">Nueva cotizacion</option>' + quoteOptions + '</select></label><label>Diagnostico<select id="diagnosticId">' + diagnosticOptions + '</select></label><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Vehiculo<select id="vehicleId">' + vehicleOptions + '</select></label><label>Tipo item<select id="itemType"><option value="labor">Mano de obra</option><option value="service">Servicio</option><option value="product">Producto</option></select></label><label>Descripcion<input id="description" value="Reparacion segun diagnostico"></label><label>Cantidad<input id="quantity" type="number" min="1" step="1" value="1"></label><label>Precio unitario<input id="unitPrice" type="number" min="0" step="100" value="45000"></label><label>Cotizacion para aprobar<select id="quoteToApproveId">' + quoteOptions + '</select></label></div><label>Observaciones<textarea id="observations">Cotizacion generada desde diagnostico tecnico</textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadQuoteButton">Cargar cotizacion</button><button type="button" class="ghost" id="newQuoteButton">Nueva cotizacion</button><button type="button" class="action" data-submit="quote">Guardar cotizacion</button><button type="button" class="ghost" id="deleteQuoteButton">Eliminar cotizacion</button><button type="button" class="ghost" data-submit="approveQuote">Aprobar cotizacion seleccionada</button><button type="button" class="ghost" data-view="quotes">Ver cotizaciones</button></div>',
+        workOrder: '<div class="form-grid"><label>Orden existente<select id="workOrderEditId"><option value="">Nueva orden</option>' + workOrderOptions + '</select></label><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Vehiculo<select id="vehicleId">' + vehicleOptions + '</select></label><label>Recepcion<select id="receptionId"><option value="">Sin recepcion</option>' + receptionOptions + '</select></label><label>Prioridad<select id="priority"><option value="normal">Normal</option><option value="high">Alta</option><option value="urgent">Urgente</option><option value="low">Baja</option></select></label><label>Estado<input id="workOrderStatus" readonly value="Nueva orden"></label></div><label>Observaciones<textarea id="observations">Orden creada desde app de prueba</textarea></label><label>Resumen de orden<textarea id="workOrderPreview" readonly>Selecciona cliente, vehiculo o recepcion para preparar la orden.</textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadWorkOrderButton">Cargar orden</button><button type="button" class="ghost" id="loadReceptionForWorkOrderButton">Cargar recepcion</button><button type="button" class="ghost" id="newWorkOrderButton">Nueva orden</button><button type="button" class="action" data-submit="workOrder">Guardar orden</button><button type="button" class="ghost" id="deleteWorkOrderButton">Eliminar orden</button><button type="button" class="ghost" data-view="work-orders">Ver ordenes</button></div>',
+        invoiceOrder: '<div class="form-grid"><label>Orden aprobada/en proceso<select id="workOrderId">' + workOrderOptions + '</select></label><label>Factura existente<select id="invoiceOrderInvoiceId"><option value="">Sin factura cargada</option>' + invoiceOrderInvoiceOptions + '</select></label><label>Cliente<input id="invoiceCustomer" readonly value="Selecciona una orden"></label><label>Vehiculo<input id="invoiceVehicle" readonly value="Selecciona una orden"></label><label>Estado<input id="invoiceOrderStatus" readonly value="Pendiente de cargar"></label><label>Total estimado<input id="invoiceEstimatedTotal" readonly value="Se calculara al facturar"></label></div><label>Resumen de facturacion<textarea id="invoicePreview" readonly>Selecciona una orden y presiona Cargar orden para revisar la informacion antes de generar la factura.</textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadInvoiceOrderButton">Cargar orden</button><button type="button" class="ghost" id="loadExistingInvoiceButton">Cargar factura</button><button type="button" class="ghost" id="resetInvoiceOrderButton">Limpiar</button><button type="button" class="action" data-submit="invoiceOrder">Generar factura de orden</button><button type="button" class="ghost" id="voidInvoiceButton">Anular factura</button><button type="button" class="ghost" data-view="invoices">Ver facturas</button></div>',
+        sale: '<div class="form-grid"><label>Venta existente<select id="saleInvoiceId"><option value="">Nueva venta</option>' + saleInvoiceOptions + '</select></label><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Producto<select id="productId">' + productOptions + '</select></label><label>Cantidad<input id="quantity" type="number" value="1" min="1" step="1"></label><label>Precio unitario<input id="unitPrice" type="number" min="0" step="100" value="' + (cache.products[0]?.sale_price || 5000) + '"></label><label>Forma de pago<select id="paymentMethod"><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="transfer">Transferencia</option><option value="sinpe">Sinpe Movil</option></select></label><label>Stock disponible<input id="saleStockAvailable" readonly value="Carga un producto"></label><label>Subtotal<input id="saleSubtotal" readonly value="0"></label><label>Impuesto<input id="saleTax" readonly value="0"></label><label>Total<input id="saleTotal" readonly value="0"></label></div><label>Resumen de venta<textarea id="salePreview" readonly>Selecciona un producto y presiona Cargar producto para revisar stock y total antes de registrar.</textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadSaleProductButton">Cargar producto</button><button type="button" class="ghost" id="loadExistingSaleButton">Cargar venta</button><button type="button" class="ghost" id="resetSaleButton">Limpiar</button><button type="button" class="action" data-submit="sale">Registrar venta y factura</button><button type="button" class="ghost" id="voidSaleButton">Anular venta</button><button type="button" class="ghost" data-view="invoices">Ver facturas</button></div>',
+        purchase: '<div class="form-grid"><label>Compra existente<select id="purchaseEditId"><option value="">Nueva compra</option>' + purchaseOptions + '</select></label><label>Proveedor<select id="supplierId">' + supplierOptions + '</select></label><label>Factura proveedor<input id="supplierInvoiceNumber" value="COMP-' + Date.now().toString().slice(-6) + '"></label><label>Producto<select id="productId">' + productAllOptions + '</select></label><label>Cantidad<input id="quantity" type="number" min="1" step="1" value="3"></label><label>Costo unitario<input id="unitCost" type="number" min="0" step="100" value="2500"></label><label>Forma de pago<select id="paymentMethod"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="credit">Credito</option></select></label><label>Stock actual<input id="purchaseCurrentStock" readonly value="Carga un producto"></label><label>Subtotal<input id="purchaseSubtotal" readonly value="0"></label><label>Impuesto<input id="purchaseTax" readonly value="0"></label><label>Total<input id="purchaseTotal" readonly value="0"></label></div><label>Resumen de compra<textarea id="purchasePreview" readonly>Selecciona proveedor y producto para revisar la compra antes de registrarla.</textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadPurchaseProductButton">Cargar producto</button><button type="button" class="ghost" id="loadExistingPurchaseButton">Cargar compra</button><button type="button" class="ghost" id="resetPurchaseButton">Limpiar</button><button type="button" class="action" data-submit="purchase">Registrar compra y aumentar stock</button><button type="button" class="ghost" id="voidPurchaseButton">Anular compra</button><button type="button" class="ghost" data-view="products">Ver inventario</button></div>',
+        warranty: '<div class="form-grid"><label>Garantia existente<select id="warrantyEditId"><option value="">Nueva garantia</option>' + warrantyOptions + '</select></label><label>Orden<select id="workOrderId"><option value="">Sin orden</option>' + workOrderOptions + '</select></label><label>Venta<select id="warrantySaleId"><option value="">Sin venta</option>' + saleInvoiceOptions + '</select></label><label>Producto<select id="productId">' + productAllOptions + '</select></label><label>Fecha fin<input id="endDate" type="date" value="' + new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10) + '"></label></div><label>Condiciones<textarea id="conditions">Garantia valida por defecto de fabricacion o trabajo realizado, no cubre mal uso.</textarea></label><label>Observaciones<textarea id="observations">Garantia registrada desde app web</textarea></label><label>Resumen de garantia<textarea id="warrantyPreview" readonly>Selecciona orden, venta o producto para preparar la garantia.</textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadWarrantyButton">Cargar garantia</button><button type="button" class="ghost" id="newWarrantyButton">Nueva garantia</button><button type="button" class="action" data-submit="warranty">Guardar garantia</button><button type="button" class="ghost" id="deleteWarrantyButton">Eliminar garantia</button><button type="button" class="ghost" data-view="warranties">Ver garantias</button></div>',
+        payment: '<div class="form-grid"><label>Factura pendiente<select id="invoiceId">' + invoiceOptions + '</select></label><label>Cliente<input id="paymentCustomer" readonly value="Selecciona una factura"></label><label>Total factura<input id="paymentInvoiceTotal" readonly value="0"></label><label>Saldo actual<input id="paymentCurrentBalance" readonly value="0"></label><label>Monto<input id="amount" type="number" min="1" step="100" value="1000"></label><label>Saldo despues del pago<input id="paymentNewBalance" readonly value="0"></label><label>Forma de pago<select id="paymentMethod"><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="transfer">Transferencia</option><option value="sinpe">Sinpe Movil</option></select></label><label>Referencia<input id="referenceNumber" value="PAGO-WEB"></label></div><label>Resumen de pago<textarea id="paymentPreview" readonly>Selecciona una factura y presiona Cargar factura para revisar el saldo antes de registrar el pago.</textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadPaymentInvoiceButton">Cargar factura</button><button type="button" class="ghost" id="resetPaymentButton">Limpiar</button><button type="button" class="action" data-submit="payment">Registrar pago</button><button type="button" class="ghost" data-view="invoices">Ver facturas</button></div>'
       };
 
       content.innerHTML = renderToolbar(title, subtitle, '<button type="button" class="ghost" data-print-form>Generar PDF</button>') +
@@ -1550,85 +2106,552 @@
       bindFormEnhancements(name);
     }
 
+
+    function editCustomer(id) {
+      const customer = cache.customers.find(item => Number(item.id) === Number(id));
+      if (!customer) {
+        alert('Cliente no encontrado en la cache actual.');
+        return;
+      }
+
+      editingCustomerId = Number(id);
+      renderForm('customer');
+
+      setValue('customerType', customer.customer_type || 'physical');
+      setValue('fullName', customer.full_name || '');
+      setValue('identification', customer.identification || '');
+      setValue('phone', customer.phone || '');
+      setValue('email', customer.email || '');
+      setValue('address', customer.address || '');
+
+      const submit = document.querySelector('[data-submit="customer"]');
+      if (submit) submit.textContent = 'Actualizar cliente';
+
+      showStatus('Editando cliente ID ' + id + '. Guarda para aplicar cambios.', '');
+    }
+
+    async function toggleCustomerActive(id, active) {
+      const action = active ? 'activar' : 'desactivar';
+      if (!confirm('Deseas ' + action + ' este cliente?')) return;
+
+      try {
+        await request('/api/customers/' + id + '/active', {
+          method: 'PATCH',
+          body: JSON.stringify({ active })
+        });
+
+        await refreshCache();
+        await loadView('customers');
+      } catch (error) {
+        alert(error.message);
+      }
+    }
+
+
+    function selectedCustomerFromOperation() {
+      const id = Number(document.getElementById('customerEditId')?.value || 0);
+      return cache.customers.find(customer => Number(customer.id) === id);
+    }
+
+    function loadCustomerIntoOperation() {
+      const customer = selectedCustomerFromOperation();
+      if (!customer) {
+        editingCustomerId = null;
+        showStatus('Selecciona un cliente existente para modificar.', 'error');
+        return;
+      }
+
+      editingCustomerId = Number(customer.id);
+      setValue('customerType', customer.customer_type || 'physical');
+      setValue('fullName', customer.full_name || '');
+      setValue('identification', customer.identification || '');
+      setValue('phone', customer.phone || '');
+      setValue('email', customer.email || '');
+      setValue('address', customer.address || '');
+      setValue('customerActive', String(Boolean(customer.active)));
+
+      const submit = document.querySelector('[data-submit="customer"]');
+      if (submit) submit.textContent = 'Actualizar cliente';
+
+      showStatus('Cliente cargado para modificar. ID ' + customer.id, '');
+    }
+
+    function resetCustomerOperation() {
+      editingCustomerId = null;
+      setValue('customerEditId', '');
+      setValue('customerType', 'physical');
+      setValue('fullName', 'Cliente Nuevo');
+      setValue('identification', 'CLI-' + Date.now().toString().slice(-6));
+      setValue('phone', '8888-0000');
+      setValue('email', 'cliente.nuevo@correo.test');
+      setValue('address', 'San Jose');
+      setValue('customerActive', 'true');
+
+      const submit = document.querySelector('[data-submit="customer"]');
+      if (submit) submit.textContent = 'Guardar cliente';
+
+      showStatus('Modo nuevo cliente. Completa los datos y guarda.', '');
+    }
+
+    async function toggleCustomerFromOperation() {
+      const customer = selectedCustomerFromOperation();
+      if (!customer) {
+        showStatus('Selecciona un cliente existente para activar o desactivar.', 'error');
+        return;
+      }
+
+      const nextActive = !Boolean(customer.active);
+      if (!confirm('Deseas ' + (nextActive ? 'activar' : 'desactivar') + ' este cliente?')) return;
+
+      try {
+        showStatus('Actualizando estado del cliente...', '');
+        const saved = await request('/api/customers/' + customer.id + '/active', {
+          method: 'PATCH',
+          body: JSON.stringify({ active: nextActive })
+        });
+
+        await refreshCache();
+        setValue('customerActive', String(Boolean(saved.active)));
+        showStatus('Cliente ' + (saved.active ? 'activado' : 'desactivado') + ' correctamente.', 'ok');
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
+    }
+
     async function submitCustomer() {
       try {
-        showStatus('Guardando cliente...', '');
+        showStatus(editingCustomerId ? 'Actualizando cliente...' : 'Guardando cliente...', '');
         const fullName = requireText('fullName', 'El nombre del cliente');
         const identification = requireText('identification', 'La identificacion', 4);
-        const saved = await request('/api/customers', { method: 'POST', body: JSON.stringify({
-          customerType: value('customerType'), fullName, identification,
-          phone: value('phone'), email: value('email'), address: value('address')
-        })});
+        const payload = {
+          customerType: value('customerType'),
+          fullName,
+          identification,
+          phone: value('phone').trim() || null,
+          email: value('email').trim() || null,
+          address: value('address').trim() || null
+        };
+
+        const saved = await request(editingCustomerId ? '/api/customers/' + editingCustomerId : '/api/customers', {
+          method: editingCustomerId ? 'PUT' : 'POST',
+          body: JSON.stringify(payload)
+        });
+
         await refreshCache();
-        showStatus('Cliente creado correctamente. ID ' + saved.id, 'ok');
+
+        if (editingCustomerId) {
+          showStatus('Cliente actualizado correctamente. ID ' + saved.id, 'ok');
+          editingCustomerId = null;
+          const submit = document.querySelector('[data-submit="customer"]');
+          if (submit) submit.textContent = 'Guardar cliente';
+        } else {
+          showStatus('Cliente creado correctamente. ID ' + saved.id, 'ok');
+        }
       } catch (error) { showStatus(error.message, 'error'); }
+    }
+
+
+    function selectedVehicleFromOperation() {
+      const id = Number(value('vehicleEditId'));
+      if (!id) return null;
+      return cache.vehicles.find(item => Number(item.id) === id) || null;
+    }
+
+    function loadVehicleIntoOperation() {
+      const vehicle = selectedVehicleFromOperation();
+      if (!vehicle) {
+        editingVehicleId = null;
+        showStatus('Selecciona un vehiculo existente para modificar.', 'error');
+        return;
+      }
+
+      editingVehicleId = Number(vehicle.id);
+      setValue('customerId', vehicle.customer_id);
+      setValue('plateNumber', vehicle.plate_number || '');
+      setValue('vin', vehicle.vin || '');
+      setValue('brandId', vehicle.brand_id);
+      setValue('modelId', vehicle.model_id);
+      setValue('year', vehicle.year || '');
+      setValue('vehicleTypeId', vehicle.vehicle_type_id);
+      setValue('fuelTypeId', vehicle.fuel_type_id);
+      setValue('color', vehicle.color || '');
+      setValue('mileage', vehicle.mileage || 0);
+
+      const submit = document.querySelector('[data-submit="vehicle"]');
+      if (submit) submit.textContent = 'Actualizar vehiculo';
+
+      showStatus('Editando vehiculo ID ' + vehicle.id + '. Guarda para aplicar cambios.', '');
+    }
+
+    function resetVehicleOperation() {
+      editingVehicleId = null;
+      renderForm('vehicle');
+      showStatus('Formulario listo para registrar un vehiculo nuevo.', '');
+    }
+
+    async function deleteVehicleFromOperation() {
+      const selected = selectedVehicleFromOperation();
+      const id = editingVehicleId || selected?.id;
+
+      if (!id) {
+        showStatus('Selecciona o carga un vehiculo existente para eliminar.', 'error');
+        return;
+      }
+
+      if (!confirm('Quieres eliminar este vehiculo? Solo se eliminara si no tiene operaciones relacionadas.')) return;
+
+      try {
+        showStatus('Eliminando vehiculo...', '');
+        await request('/api/vehicles/' + id, { method: 'DELETE' });
+        editingVehicleId = null;
+        await refreshCache();
+        renderForm('vehicle');
+        showStatus('Vehiculo eliminado correctamente.', 'ok');
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
     }
 
     async function submitVehicle() {
       try {
-        showStatus('Guardando vehiculo...', '');
+        showStatus(editingVehicleId ? 'Actualizando vehiculo...' : 'Guardando vehiculo...', '');
         const customerId = requireSelectedId('customerId', 'un cliente');
         const plateNumber = requireText('plateNumber', 'La placa');
-        const saved = await request('/api/vehicles', { method: 'POST', body: JSON.stringify({
-          customerId, plateNumber, vin: value('vin'),
-          brandId: Number(value('brandId')), modelId: Number(value('modelId')), year: Number(value('year')),
-          vehicleTypeId: Number(value('vehicleTypeId')), fuelTypeId: Number(value('fuelTypeId')),
-          color: value('color'), mileage: Number(value('mileage')), observations: 'Creado desde app web'
-        })});
+        updateWorkOrderPreview();
+
+        const payload = {
+          customerId,
+          plateNumber,
+          vin: value('vin'),
+          brandId: Number(value('brandId')),
+          modelId: Number(value('modelId')),
+          year: Number(value('year')),
+          vehicleTypeId: Number(value('vehicleTypeId')),
+          fuelTypeId: Number(value('fuelTypeId')),
+          color: value('color'),
+          mileage: Number(value('mileage')),
+          observations: editingVehicleId ? 'Actualizado desde app web' : 'Creado desde app web'
+        };
+
+        const saved = await request(editingVehicleId ? '/api/vehicles/' + editingVehicleId : '/api/vehicles', {
+          method: editingVehicleId ? 'PUT' : 'POST',
+          body: JSON.stringify(payload)
+        });
+
         await refreshCache();
-        showStatus('Vehiculo creado correctamente. ID ' + saved.id, 'ok');
-      } catch (error) { showStatus(error.message, 'error'); }
+
+        if (editingVehicleId) {
+          editingVehicleId = null;
+          renderForm('vehicle');
+          showStatus('Vehiculo actualizado correctamente. ID ' + saved.id, 'ok');
+        } else {
+          showStatus('Vehiculo creado correctamente. ID ' + saved.id, 'ok');
+        }
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
+    }
+
+
+    function selectedReceptionFromOperation() {
+      const id = Number(value('receptionEditId'));
+      if (!id) return null;
+      return cache.receptions.find(item => Number(item.id) === id) || null;
+    }
+
+    function loadReceptionIntoOperation() {
+      const reception = selectedReceptionFromOperation();
+      if (!reception) {
+        editingReceptionId = null;
+        showStatus('Selecciona una recepcion existente para modificar.', 'error');
+        return;
+      }
+
+      editingReceptionId = Number(reception.id);
+      setValue('customerId', reception.customer_id);
+      setValue('vehicleId', reception.vehicle_id);
+      setValue('currentMileage', reception.current_mileage || 0);
+      setValue('fuelLevel', reception.fuel_level || '');
+      setValue('visitReason', reception.visit_reason || '');
+      setValue('customerProblem', reception.customer_problem || '');
+      setValue('visibleDamage', reception.visible_damage || '');
+      setValue('observations', reception.observations || '');
+
+      const submit = document.querySelector('[data-submit="reception"]');
+      if (submit) submit.textContent = 'Actualizar recepcion';
+
+      showStatus('Editando recepcion ID ' + reception.id + '. Guarda para aplicar cambios.', '');
+    }
+
+    function resetReceptionOperation() {
+      editingReceptionId = null;
+      renderForm('reception');
+      showStatus('Formulario listo para registrar una recepcion nueva.', '');
+    }
+
+    async function deleteReceptionFromOperation() {
+      const selected = selectedReceptionFromOperation();
+      const id = editingReceptionId || selected?.id;
+
+      if (!id) {
+        showStatus('Selecciona o carga una recepcion existente para eliminar.', 'error');
+        return;
+      }
+
+      if (!confirm('Quieres eliminar esta recepcion? Solo se eliminara si no tiene operaciones relacionadas.')) return;
+
+      try {
+        showStatus('Eliminando recepcion...', '');
+        await request('/api/receptions/' + id, { method: 'DELETE' });
+        editingReceptionId = null;
+        await refreshCache();
+        renderForm('reception');
+        showStatus('Recepcion eliminada correctamente.', 'ok');
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
     }
 
     async function submitReception() {
       try {
-        showStatus('Registrando recepcion...', '');
+        showStatus(editingReceptionId ? 'Actualizando recepcion...' : 'Registrando recepcion...', '');
         const customerId = requireSelectedId('customerId', 'un cliente');
         const vehicleId = requireSelectedId('vehicleId', 'un vehiculo');
         const visitReason = requireText('visitReason', 'El motivo de visita');
         const customerProblem = requireText('customerProblem', 'El problema indicado');
-        const saved = await request('/api/receptions', { method: 'POST', body: JSON.stringify({
-          customerId, vehicleId,
-          currentMileage: Number(value('currentMileage')), fuelLevel: value('fuelLevel'),
-          visitReason, customerProblem,
+
+        const payload = {
+          customerId,
+          vehicleId,
+          currentMileage: Number(value('currentMileage')),
+          fuelLevel: value('fuelLevel'),
+          visitReason,
+          customerProblem,
+          visibleDamage: value('visibleDamage'),
+          estimatedDeliveryAt: null,
           observations: value('observations')
-        })});
-        showStatus('Recepcion creada correctamente. ' + saved.reception_number, 'ok');
-      } catch (error) { showStatus(error.message, 'error'); }
+        };
+
+        const saved = await request(editingReceptionId ? '/api/receptions/' + editingReceptionId : '/api/receptions', {
+          method: editingReceptionId ? 'PUT' : 'POST',
+          body: JSON.stringify(payload)
+        });
+
+        await refreshCache();
+
+        if (editingReceptionId) {
+          editingReceptionId = null;
+          renderForm('reception');
+          showStatus('Recepcion actualizada correctamente. ID ' + saved.id, 'ok');
+        } else {
+          showStatus('Recepcion creada correctamente. ID ' + saved.id, 'ok');
+        }
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
+    }
+
+
+    function selectedDiagnosticFromOperation() {
+      const id = Number(value('diagnosticEditId'));
+      if (!id) return null;
+      return cache.diagnostics.find(item => Number(item.id) === id) || null;
+    }
+
+    function loadDiagnosticIntoOperation() {
+      const diagnostic = selectedDiagnosticFromOperation();
+      if (!diagnostic) {
+        editingDiagnosticId = null;
+        showStatus('Selecciona un diagnostico existente para modificar.', 'error');
+        return;
+      }
+
+      editingDiagnosticId = Number(diagnostic.id);
+      setValue('receptionId', diagnostic.reception_id);
+      setValue('vehicleId', diagnostic.vehicle_id);
+      setValue('diagnosticStatus', diagnostic.status || 'pending');
+      setValue('laborEstimatedHours', diagnostic.labor_estimated_hours || 0);
+      setValue('estimatedCost', diagnostic.estimated_cost || 0);
+      setValue('problemsFound', diagnostic.problems_found || '');
+      setValue('testsPerformed', diagnostic.tests_performed || '');
+      setValue('possibleCauses', diagnostic.possible_causes || '');
+      setValue('recommendations', diagnostic.recommendations || '');
+
+      const submit = document.querySelector('[data-submit="diagnostic"]');
+      if (submit) submit.textContent = 'Actualizar diagnostico';
+
+      showStatus('Editando diagnostico ID ' + diagnostic.id + '. Guarda para aplicar cambios.', '');
+    }
+
+    function resetDiagnosticOperation() {
+      editingDiagnosticId = null;
+      renderForm('diagnostic');
+      showStatus('Formulario listo para registrar un diagnostico nuevo.', '');
+    }
+
+    async function deleteDiagnosticFromOperation() {
+      const selected = selectedDiagnosticFromOperation();
+      const id = editingDiagnosticId || selected?.id;
+
+      if (!id) {
+        showStatus('Selecciona o carga un diagnostico existente para eliminar.', 'error');
+        return;
+      }
+
+      if (!confirm('Quieres eliminar este diagnostico? Solo se eliminara si no tiene operaciones relacionadas.')) return;
+
+      try {
+        showStatus('Eliminando diagnostico...', '');
+        await request('/api/diagnostics/' + id, { method: 'DELETE' });
+        editingDiagnosticId = null;
+        await refreshCache();
+        renderForm('diagnostic');
+        showStatus('Diagnostico eliminado correctamente.', 'ok');
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
     }
 
     async function submitDiagnostic() {
       try {
-        showStatus('Guardando diagnostico...', '');
+        showStatus(editingDiagnosticId ? 'Actualizando diagnostico...' : 'Guardando diagnostico...', '');
         const receptionId = requireSelectedId('receptionId', 'una recepcion');
         const vehicleId = requireSelectedId('vehicleId', 'un vehiculo');
         const problemsFound = requireText('problemsFound', 'Los problemas encontrados');
-        const saved = await request('/api/diagnostics', { method: 'POST', body: JSON.stringify({
-          receptionId, vehicleId,
-          problemsFound, testsPerformed: value('testsPerformed'),
-          possibleCauses: value('possibleCauses'), recommendations: value('recommendations'),
-          laborEstimatedHours: Number(value('laborEstimatedHours')), estimatedCost: Number(value('estimatedCost'))
-        })});
+
+        const payload = {
+          receptionId,
+          vehicleId,
+          problemsFound,
+          testsPerformed: value('testsPerformed'),
+          possibleCauses: value('possibleCauses'),
+          recommendations: value('recommendations'),
+          laborEstimatedHours: Number(value('laborEstimatedHours')),
+          estimatedCost: Number(value('estimatedCost')),
+          status: value('diagnosticStatus') || 'pending'
+        };
+
+        const saved = await request(editingDiagnosticId ? '/api/diagnostics/' + editingDiagnosticId : '/api/diagnostics', {
+          method: editingDiagnosticId ? 'PUT' : 'POST',
+          body: JSON.stringify(payload)
+        });
+
         await refreshCache();
-        showStatus('Diagnostico creado correctamente. ID ' + saved.id, 'ok');
-      } catch (error) { showStatus(error.message, 'error'); }
+
+        if (editingDiagnosticId) {
+          editingDiagnosticId = null;
+          renderForm('diagnostic');
+          showStatus('Diagnostico actualizado correctamente. ID ' + saved.id, 'ok');
+        } else {
+          showStatus('Diagnostico creado correctamente. ID ' + saved.id, 'ok');
+        }
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
+    }
+
+
+    function selectedQuoteFromOperation() {
+      const id = Number(value('quoteEditId'));
+      if (!id) return null;
+      return cache.quotes.find(item => Number(item.id) === id) || null;
+    }
+
+    function loadQuoteIntoOperation() {
+      const quote = selectedQuoteFromOperation();
+      if (!quote) {
+        editingQuoteId = null;
+        showStatus('Selecciona una cotizacion existente para modificar.', 'error');
+        return;
+      }
+
+      if (quote.status === 'approved') {
+        showStatus('Esta cotizacion ya esta aprobada. Puedes verla, pero no modificarla.', 'error');
+      }
+
+      editingQuoteId = Number(quote.id);
+      setValue('diagnosticId', quote.diagnostic_id || '');
+      setValue('customerId', quote.customer_id);
+      setValue('vehicleId', quote.vehicle_id);
+      setValue('itemType', quote.item_type || 'labor');
+      setValue('description', quote.item_description || quote.problems_found || '');
+      setValue('quantity', quote.quantity || 1);
+      setValue('unitPrice', quote.unit_price || quote.total || 0);
+      setValue('observations', quote.observations || '');
+
+      const submit = document.querySelector('[data-submit="quote"]');
+      if (submit) submit.textContent = 'Actualizar cotizacion';
+
+      showStatus('Editando cotizacion ' + (quote.quote_number || quote.id) + '. Guarda para aplicar cambios.', '');
+    }
+
+    function resetQuoteOperation() {
+      editingQuoteId = null;
+      renderForm('quote');
+      showStatus('Formulario listo para registrar una cotizacion nueva.', '');
+    }
+
+    async function deleteQuoteFromOperation() {
+      const selected = selectedQuoteFromOperation();
+      const id = editingQuoteId || selected?.id;
+
+      if (!id) {
+        showStatus('Selecciona o carga una cotizacion existente para eliminar.', 'error');
+        return;
+      }
+
+      if (!confirm('Quieres eliminar esta cotizacion? Solo se eliminara si no esta aprobada ni tiene operaciones relacionadas.')) return;
+
+      try {
+        showStatus('Eliminando cotizacion...', '');
+        await request('/api/quotes/' + id, { method: 'DELETE' });
+        editingQuoteId = null;
+        await refreshCache();
+        renderForm('quote');
+        showStatus('Cotizacion eliminada correctamente.', 'ok');
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
     }
 
     async function submitQuote() {
       try {
-        showStatus('Guardando cotizacion...', '');
+        showStatus(editingQuoteId ? 'Actualizando cotizacion...' : 'Guardando cotizacion...', '');
         const diagnosticId = requireSelectedId('diagnosticId', 'un diagnostico');
         const customerId = requireSelectedId('customerId', 'un cliente');
         const vehicleId = requireSelectedId('vehicleId', 'un vehiculo');
         const description = requireText('description', 'La descripcion');
-        const saved = await request('/api/quotes', { method: 'POST', body: JSON.stringify({
-          diagnosticId, customerId, vehicleId,
+
+        const payload = {
+          diagnosticId,
+          customerId,
+          vehicleId,
           observations: value('observations'),
-          items: [{ itemType: value('itemType'), description, quantity: Number(value('quantity')), unitPrice: Number(value('unitPrice')) }]
-        })});
+          items: [{
+            itemType: value('itemType'),
+            description,
+            quantity: Number(value('quantity')),
+            unitPrice: Number(value('unitPrice'))
+          }]
+        };
+
+        const saved = await request(editingQuoteId ? '/api/quotes/' + editingQuoteId : '/api/quotes', {
+          method: editingQuoteId ? 'PUT' : 'POST',
+          body: JSON.stringify(payload)
+        });
+
         await refreshCache();
-        showStatus('Cotizacion creada correctamente. ' + saved.quote_number, 'ok');
-      } catch (error) { showStatus(error.message, 'error'); }
+
+        if (editingQuoteId) {
+          editingQuoteId = null;
+          renderForm('quote');
+          showStatus('Cotizacion actualizada correctamente. ' + (saved.quote_number || saved.id), 'ok');
+        } else {
+          showStatus('Cotizacion creada correctamente. ' + saved.quote_number, 'ok');
+        }
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
     }
 
     async function approveQuote() {
@@ -1641,28 +2664,380 @@
       } catch (error) { showStatus(error.message, 'error'); }
     }
 
+
+
+    function updateWorkOrderPreview() {
+      const customer = cache.customers.find(item => Number(item.id) === Number(value('customerId')));
+      const vehicle = cache.vehicles.find(item => Number(item.id) === Number(value('vehicleId')));
+      const reception = cache.receptions.find(item => Number(item.id) === Number(value('receptionId')));
+      const priority = value('priority') || 'normal';
+      const status = value('workOrderStatus') || 'Nueva orden';
+
+      setValue(
+        'workOrderPreview',
+        'Cliente: ' + (customer?.full_name || 'No seleccionado') +
+        '\nVehiculo: ' + (vehicle?.plate_number || 'No seleccionado') +
+        '\nRecepcion: ' + (reception?.reception_number || 'Sin recepcion') +
+        '\nPrioridad: ' + priority +
+        '\nEstado: ' + status +
+        '\nObservaciones: ' + (value('observations') || '')
+      );
+    }
+
+    function loadReceptionForWorkOrder() {
+      const receptionId = Number(value('receptionId'));
+      const reception = cache.receptions.find(item => Number(item.id) === receptionId);
+
+      if (!reception) {
+        showStatus('Selecciona una recepcion para cargar cliente y vehiculo.', 'error');
+        return;
+      }
+
+      setValue('customerId', reception.customer_id);
+      setValue('vehicleId', reception.vehicle_id);
+      setValue('workOrderStatus', 'Nueva orden desde recepcion');
+      updateWorkOrderPreview();
+
+      showStatus('Recepcion cargada. Cliente y vehiculo fueron asignados a la orden.', '');
+    }
+
+    function selectedWorkOrderFromOperation() {
+      const id = Number(value('workOrderEditId'));
+      if (!id) return null;
+      return cache.workOrders.find(item => Number(item.id) === id) || null;
+    }
+
+    function loadWorkOrderIntoOperation() {
+      const order = selectedWorkOrderFromOperation();
+      if (!order) {
+        editingWorkOrderId = null;
+        showStatus('Selecciona una orden existente para modificar.', 'error');
+        return;
+      }
+
+      if (order.status === 'invoiced') {
+        showStatus('Esta orden ya esta facturada. Puedes verla, pero no modificarla.', 'error');
+      }
+
+      editingWorkOrderId = Number(order.id);
+      setValue('customerId', order.customer_id);
+      setValue('vehicleId', order.vehicle_id);
+      setValue('receptionId', order.reception_id || '');
+      setValue('priority', order.priority || 'normal');
+      setValue('workOrderStatus', order.status || 'Sin estado');
+      setValue('observations', order.observations || '');
+      updateWorkOrderPreview();
+
+      const submit = document.querySelector('[data-submit="workOrder"]');
+      if (submit) submit.textContent = 'Actualizar orden';
+
+      showStatus('Editando orden ' + (order.order_number || order.id) + '. Guarda para aplicar cambios.', '');
+    }
+
+    function resetWorkOrderOperation() {
+      editingWorkOrderId = null;
+      renderForm('workOrder');
+      showStatus('Formulario listo para registrar una orden nueva.', '');
+      setTimeout(updateWorkOrderPreview, 0);
+    }
+
+    async function deleteWorkOrderFromOperation() {
+      const selected = selectedWorkOrderFromOperation();
+      const id = editingWorkOrderId || selected?.id;
+
+      if (!id) {
+        showStatus('Selecciona o carga una orden existente para eliminar.', 'error');
+        return;
+      }
+
+      if (!confirm('Quieres eliminar esta orden? Solo se eliminara si no esta facturada ni tiene operaciones relacionadas.')) return;
+
+      try {
+        showStatus('Eliminando orden...', '');
+        await request('/api/work-orders/' + id, { method: 'DELETE' });
+        editingWorkOrderId = null;
+        await refreshCache();
+        renderForm('workOrder');
+        showStatus('Orden eliminada correctamente.', 'ok');
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
+    }
+
     async function submitWorkOrder() {
       try {
-        showStatus('Creando orden...', '');
+        showStatus(editingWorkOrderId ? 'Actualizando orden...' : 'Creando orden...', '');
         const customerId = requireSelectedId('customerId', 'un cliente');
         const vehicleId = requireSelectedId('vehicleId', 'un vehiculo');
-        const saved = await request('/api/work-orders', { method: 'POST', body: JSON.stringify({
-          customerId, vehicleId,
-          priority: value('priority'), observations: value('observations')
-        })});
+
+        const payload = {
+          customerId,
+          vehicleId,
+          receptionId: value('receptionId') ? Number(value('receptionId')) : null,
+          priority: value('priority'),
+          estimatedDeliveryAt: null,
+          observations: value('observations')
+        };
+
+        const saved = await request(editingWorkOrderId ? '/api/work-orders/' + editingWorkOrderId : '/api/work-orders', {
+          method: editingWorkOrderId ? 'PUT' : 'POST',
+          body: JSON.stringify(payload)
+        });
+
         await refreshCache();
-        showStatus('Orden creada correctamente. ' + saved.order_number, 'ok');
-      } catch (error) { showStatus(error.message, 'error'); }
+
+        if (editingWorkOrderId) {
+          editingWorkOrderId = null;
+          renderForm('workOrder');
+          showStatus('Orden actualizada correctamente. ' + (saved.order_number || saved.id), 'ok');
+        } else {
+          showStatus('Orden creada correctamente. ' + saved.order_number, 'ok');
+        }
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
+    }
+
+
+
+    function selectedInvoiceOrderInvoice() {
+      const id = Number(value('invoiceOrderInvoiceId'));
+      if (!id) return null;
+      return cache.invoices.find(item => Number(item.id) === id) || null;
+    }
+
+    function loadExistingInvoiceIntoOperation() {
+      const invoice = selectedInvoiceOrderInvoice();
+
+      if (!invoice) {
+        showStatus('Selecciona una factura existente para cargar.', 'error');
+        return;
+      }
+
+      const order = cache.workOrders.find(item => Number(item.id) === Number(invoice.work_order_id));
+
+      setValue('workOrderId', invoice.work_order_id || '');
+      setValue('invoiceCustomer', invoice.customer_name || 'Cliente no disponible');
+      setValue('invoiceVehicle', order?.plate_number || 'Vehiculo no disponible');
+      setValue('invoiceOrderStatus', invoice.status || 'Sin estado');
+      setValue('invoiceEstimatedTotal', invoice.total || 0);
+
+      setValue(
+        'invoicePreview',
+        'Factura: ' + (invoice.invoice_number || invoice.id) +
+        '\nOrden: ' + (invoice.order_number || invoice.work_order_id || '') +
+        '\nCliente: ' + (invoice.customer_name || '') +
+        '\nEstado factura: ' + (invoice.status || '') +
+        '\nTotal: ' + (invoice.total || 0) +
+        '\nSaldo: ' + (invoice.balance_due || 0) +
+        '\n\nPuedes anularla solo si no tiene pagos registrados.'
+      );
+
+      showStatus('Factura cargada correctamente.', '');
+    }
+
+    async function voidInvoiceFromOperation() {
+      const invoice = selectedInvoiceOrderInvoice();
+
+      if (!invoice) {
+        showStatus('Selecciona una factura existente para anular.', 'error');
+        return;
+      }
+
+      if (Number(invoice.balance_due) < Number(invoice.total)) {
+        showStatus('No se puede anular la factura porque ya tiene pagos registrados.', 'error');
+        return;
+      }
+
+      if (!confirm('Quieres anular esta factura? La orden volvera a quedar disponible.')) return;
+
+      try {
+        showStatus('Anulando factura...', '');
+        await request('/api/invoices/' + invoice.id, { method: 'DELETE' });
+        await refreshCache();
+        renderForm('invoiceOrder');
+        showStatus('Factura anulada correctamente. La orden quedo disponible nuevamente.', 'ok');
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
+    }
+
+    function selectedInvoiceWorkOrder() {
+      const id = Number(value('workOrderId'));
+      if (!id) return null;
+      return cache.workOrders.find(item => Number(item.id) === id) || null;
+    }
+
+    function loadInvoiceOrderIntoOperation() {
+      const order = selectedInvoiceWorkOrder();
+      if (!order) {
+        showStatus('Selecciona una orden disponible para facturar.', 'error');
+        return;
+      }
+
+      const relatedQuote = cache.quotes.find(item => Number(item.id) === Number(order.quote_id));
+      const estimatedTotal = relatedQuote ? relatedQuote.total : 'Se calculara al facturar';
+
+      setValue('invoiceCustomer', order.customer_name || 'Cliente no disponible');
+      setValue('invoiceVehicle', order.plate_number || 'Vehiculo no disponible');
+      setValue('invoiceOrderStatus', order.status || 'Sin estado');
+      setValue('invoiceEstimatedTotal', estimatedTotal);
+
+      setValue(
+        'invoicePreview',
+        'Orden: ' + (order.order_number || order.id) +
+        '\nCliente: ' + (order.customer_name || '') +
+        '\nVehiculo: ' + (order.plate_number || '') +
+        '\nEstado: ' + (order.status || '') +
+        '\nTotal estimado: ' + estimatedTotal +
+        '\n\nAl generar la factura, la orden cambiara a estado facturada.'
+      );
+
+      showStatus('Orden cargada. Revisa los datos antes de generar la factura.', '');
+    }
+
+    function resetInvoiceOrderOperation() {
+      renderForm('invoiceOrder');
+      showStatus('Formulario listo para seleccionar una orden a facturar.', '');
     }
 
     async function submitInvoiceOrder() {
       try {
         showStatus('Generando factura...', '');
         const workOrderId = requireSelectedId('workOrderId', 'una orden disponible');
+        const order = cache.workOrders.find(item => Number(item.id) === Number(workOrderId));
+
+        if (order && order.status === 'invoiced') {
+          showStatus('Esta orden ya esta facturada.', 'error');
+          return;
+        }
+
         const saved = await request('/api/work-orders/' + workOrderId + '/invoice', { method: 'POST' });
         await refreshCache();
+        renderForm('invoiceOrder');
         showStatus('Factura creada correctamente. ' + saved.invoice_number, 'ok');
-      } catch (error) { showStatus(error.message, 'error'); }
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
+    }
+
+
+
+    function selectedExistingSaleInvoice() {
+      const id = Number(value('saleInvoiceId'));
+      if (!id) return null;
+      return cache.invoices.find(item => Number(item.id) === id) || null;
+    }
+
+    function loadExistingSaleIntoOperation() {
+      const invoice = selectedExistingSaleInvoice();
+
+      if (!invoice) {
+        showStatus('Selecciona una venta existente para cargar.', 'error');
+        return;
+      }
+
+      setValue('customerId', invoice.customer_id || '');
+      setValue('saleSubtotal', invoice.subtotal || 0);
+      setValue('saleTax', invoice.tax_total || 0);
+      setValue('saleTotal', invoice.total || 0);
+
+      setValue(
+        'salePreview',
+        'Venta: ' + (invoice.sale_number || invoice.sale_id || '') +
+        '\nFactura: ' + (invoice.invoice_number || invoice.id) +
+        '\nCliente: ' + (invoice.customer_name || '') +
+        '\nForma de pago: ' + (invoice.payment_method || '') +
+        '\nEstado factura: ' + (invoice.status || '') +
+        '\nSubtotal: ' + (invoice.subtotal || 0) +
+        '\nImpuesto: ' + (invoice.tax_total || 0) +
+        '\nTotal: ' + (invoice.total || 0) +
+        '\n\nPuedes anular la venta si no tiene operaciones relacionadas.'
+      );
+
+      showStatus('Venta cargada correctamente.', '');
+    }
+
+    async function voidSaleFromOperation() {
+      const invoice = selectedExistingSaleInvoice();
+
+      if (!invoice || !invoice.sale_id) {
+        showStatus('Selecciona una venta existente para anular.', 'error');
+        return;
+      }
+
+      if (!confirm('Quieres anular esta venta? Se devolvera el producto al inventario y se eliminara la factura asociada.')) return;
+
+      try {
+        showStatus('Anulando venta...', '');
+        await request('/api/sales/' + invoice.sale_id, { method: 'DELETE' });
+        await refreshCache();
+        renderForm('sale');
+        showStatus('Venta anulada correctamente. El stock fue devuelto al inventario.', 'ok');
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
+    }
+
+    function selectedSaleProduct() {
+      const id = Number(value('productId'));
+      if (!id) return null;
+      return cache.products.find(item => Number(item.id) === id) || null;
+    }
+
+    function calculateSalePreview() {
+      const product = selectedSaleProduct();
+      const quantity = Number(value('quantity')) || 0;
+      const unitPrice = Number(value('unitPrice')) || 0;
+      const subtotal = quantity * unitPrice;
+      const tax = subtotal * 0.13;
+      const total = subtotal + tax;
+
+      setValue('saleStockAvailable', product ? product.current_stock : 'Producto no seleccionado');
+      setValue('saleSubtotal', subtotal.toFixed(2));
+      setValue('saleTax', tax.toFixed(2));
+      setValue('saleTotal', total.toFixed(2));
+
+      setValue(
+        'salePreview',
+        product
+          ? 'Producto: ' + product.code + ' - ' + product.name +
+            '\nStock disponible: ' + product.current_stock +
+            '\nCantidad a vender: ' + quantity +
+            '\nPrecio unitario: ' + unitPrice +
+            '\nSubtotal: ' + subtotal.toFixed(2) +
+            '\nImpuesto: ' + tax.toFixed(2) +
+            '\nTotal: ' + total.toFixed(2)
+          : 'Selecciona un producto para calcular la venta.'
+      );
+
+      return { product, quantity, unitPrice, subtotal, tax, total };
+    }
+
+    function loadSaleProductIntoOperation() {
+      const preview = calculateSalePreview();
+
+      if (!preview.product) {
+        showStatus('Selecciona un producto con existencia para vender.', 'error');
+        return;
+      }
+
+      if (preview.quantity <= 0) {
+        showStatus('La cantidad debe ser mayor a cero.', 'error');
+        return;
+      }
+
+      if (preview.quantity > Number(preview.product.current_stock)) {
+        showStatus('La cantidad supera el stock disponible del producto.', 'error');
+        return;
+      }
+
+      showStatus('Producto cargado. Revisa el resumen antes de registrar la venta.', '');
+    }
+
+    function resetSaleOperation() {
+      renderForm('sale');
+      showStatus('Formulario listo para registrar una venta nueva.', '');
     }
 
     async function submitSale() {
@@ -1672,14 +3047,149 @@
         const productId = requireSelectedId('productId', 'un producto con existencia');
         const product = cache.products.find(item => Number(item.id) === productId);
         const quantity = Number(value('quantity'));
-        if (product && quantity > Number(product.current_stock)) throw new Error('La cantidad supera el stock disponible del producto.');
-        const saved = await request('/api/sales', { method: 'POST', body: JSON.stringify({
-          customerId, paymentMethod: value('paymentMethod'),
-          items: [{ productId, quantity, unitPrice: Number(value('unitPrice')) }]
-        })});
+        const unitPrice = Number(value('unitPrice'));
+
+        if (!Number.isInteger(quantity) || quantity <= 0) {
+          throw new Error('La cantidad debe ser un numero entero mayor a cero.');
+        }
+
+        if (unitPrice < 0) {
+          throw new Error('El precio unitario no puede ser negativo.');
+        }
+
+        if (product && quantity > Number(product.current_stock)) {
+          throw new Error('La cantidad supera el stock disponible del producto.');
+        }
+
+        calculateSalePreview();
+
+        const saved = await request('/api/sales', {
+          method: 'POST',
+          body: JSON.stringify({
+            customerId,
+            paymentMethod: value('paymentMethod'),
+            items: [{ productId, quantity, unitPrice }]
+          })
+        });
+
         await refreshCache();
+        renderForm('sale');
         showStatus('Venta ' + saved.sale.sale_number + ' y factura ' + saved.invoice.invoice_number + ' creadas correctamente.', 'ok');
-      } catch (error) { showStatus(error.message, 'error'); }
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
+    }
+
+
+    function selectedPurchaseProduct() {
+      const id = Number(value('productId'));
+      if (!id) return null;
+      return cache.products.find(item => Number(item.id) === id) || null;
+    }
+
+    function selectedExistingPurchase() {
+      const id = Number(value('purchaseEditId'));
+      if (!id) return null;
+      return cache.purchases.find(item => Number(item.id) === id) || null;
+    }
+
+    function calculatePurchasePreview() {
+      const product = selectedPurchaseProduct();
+      const supplier = cache.suppliers.find(item => Number(item.id) === Number(value('supplierId')));
+      const quantity = Number(value('quantity')) || 0;
+      const unitCost = Number(value('unitCost')) || 0;
+      const subtotal = quantity * unitCost;
+      const tax = subtotal * 0.13;
+      const total = subtotal + tax;
+
+      setValue('purchaseCurrentStock', product ? product.current_stock : 'Producto no seleccionado');
+      setValue('purchaseSubtotal', subtotal.toFixed(2));
+      setValue('purchaseTax', tax.toFixed(2));
+      setValue('purchaseTotal', total.toFixed(2));
+
+      setValue(
+        'purchasePreview',
+        'Proveedor: ' + (supplier?.business_name || 'No seleccionado') +
+        '\nFactura proveedor: ' + (value('supplierInvoiceNumber') || '') +
+        '\nProducto: ' + (product ? product.code + ' - ' + product.name : 'No seleccionado') +
+        '\nStock actual: ' + (product?.current_stock ?? '') +
+        '\nCantidad a ingresar: ' + quantity +
+        '\nCosto unitario: ' + unitCost +
+        '\nSubtotal: ' + subtotal.toFixed(2) +
+        '\nImpuesto: ' + tax.toFixed(2) +
+        '\nTotal: ' + total.toFixed(2)
+      );
+
+      return { product, supplier, quantity, unitCost, subtotal, tax, total };
+    }
+
+    function loadPurchaseProductIntoOperation() {
+      const preview = calculatePurchasePreview();
+
+      if (!preview.product) {
+        showStatus('Selecciona un producto para registrar la compra.', 'error');
+        return;
+      }
+
+      if (!preview.supplier) {
+        showStatus('Selecciona un proveedor para registrar la compra.', 'error');
+        return;
+      }
+
+      if (!Number.isInteger(preview.quantity) || preview.quantity <= 0) {
+        showStatus('La cantidad debe ser un numero entero mayor a cero.', 'error');
+        return;
+      }
+
+      showStatus('Producto cargado. Revisa el resumen antes de registrar la compra.', '');
+    }
+
+    function loadExistingPurchaseIntoOperation() {
+      const purchase = selectedExistingPurchase();
+
+      if (!purchase) {
+        showStatus('Selecciona una compra existente para cargar.', 'error');
+        return;
+      }
+
+      setValue('supplierId', purchase.supplier_id);
+      setValue('supplierInvoiceNumber', purchase.supplier_invoice_number || '');
+      setValue('productId', purchase.product_id || '');
+      setValue('quantity', purchase.quantity || 1);
+      setValue('unitCost', purchase.unit_cost || 0);
+      setValue('paymentMethod', purchase.payment_method || 'cash');
+      setValue('purchaseSubtotal', purchase.subtotal || 0);
+      setValue('purchaseTax', purchase.tax_total || 0);
+      setValue('purchaseTotal', purchase.total || 0);
+      calculatePurchasePreview();
+
+      showStatus('Compra cargada correctamente. Puedes anularla si el stock lo permite.', '');
+    }
+
+    function resetPurchaseOperation() {
+      renderForm('purchase');
+      showStatus('Formulario listo para registrar una compra nueva.', '');
+    }
+
+    async function voidPurchaseFromOperation() {
+      const purchase = selectedExistingPurchase();
+
+      if (!purchase) {
+        showStatus('Selecciona una compra existente para anular.', 'error');
+        return;
+      }
+
+      if (!confirm('Quieres anular esta compra? Se descontara del inventario la cantidad ingresada.')) return;
+
+      try {
+        showStatus('Anulando compra...', '');
+        await request('/api/purchases/' + purchase.id, { method: 'DELETE' });
+        await refreshCache();
+        renderForm('purchase');
+        showStatus('Compra anulada correctamente. El inventario fue ajustado.', 'ok');
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
     }
 
     async function submitPurchase() {
@@ -1688,27 +3198,224 @@
         const supplierId = requireSelectedId('supplierId', 'un proveedor');
         const productId = requireSelectedId('productId', 'un producto');
         const supplierInvoiceNumber = requireText('supplierInvoiceNumber', 'La factura del proveedor');
-        const saved = await request('/api/purchases', { method: 'POST', body: JSON.stringify({
-          supplierId, supplierInvoiceNumber, paymentMethod: value('paymentMethod'),
-          items: [{ productId, quantity: Number(value('quantity')), unitCost: Number(value('unitCost')) }]
-        })});
+        const quantity = Number(value('quantity'));
+        const unitCost = Number(value('unitCost'));
+
+        if (!Number.isInteger(quantity) || quantity <= 0) {
+          throw new Error('La cantidad debe ser un numero entero mayor a cero.');
+        }
+
+        if (unitCost < 0) {
+          throw new Error('El costo unitario no puede ser negativo.');
+        }
+
+        calculatePurchasePreview();
+
+        const saved = await request('/api/purchases', {
+          method: 'POST',
+          body: JSON.stringify({
+            supplierId,
+            supplierInvoiceNumber,
+            paymentMethod: value('paymentMethod'),
+            items: [{ productId, quantity, unitCost }]
+          })
+        });
+
         await refreshCache();
-        showStatus('Compra registrada y stock aumentado. ID ' + saved.id, 'ok');
-      } catch (error) { showStatus(error.message, 'error'); }
+        renderForm('purchase');
+        showStatus('Compra registrada correctamente. ID ' + saved.id, 'ok');
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
+    }
+
+
+    function selectedWarrantyFromOperation() {
+      const id = Number(value('warrantyEditId'));
+      if (!id) return null;
+      return cache.warranties.find(item => Number(item.id) === id) || null;
+    }
+
+    function selectedWarrantySaleInvoice() {
+      const id = Number(value('warrantySaleId'));
+      if (!id) return null;
+      return cache.invoices.find(item => Number(item.id) === id) || null;
+    }
+
+    function updateWarrantyPreview() {
+      const warranty = selectedWarrantyFromOperation();
+      const order = cache.workOrders.find(item => Number(item.id) === Number(value('workOrderId')));
+      const saleInvoice = selectedWarrantySaleInvoice();
+      const product = cache.products.find(item => Number(item.id) === Number(value('productId')));
+
+      setValue(
+        'warrantyPreview',
+        'Garantia: ' + (warranty ? warranty.id : 'Nueva') +
+        '\nOrden: ' + (order?.order_number || 'Sin orden') +
+        '\nVenta: ' + (saleInvoice?.sale_number || 'Sin venta') +
+        '\nProducto: ' + (product ? product.code + ' - ' + product.name : 'No seleccionado') +
+        '\nFecha fin: ' + (value('endDate') || '') +
+        '\nCondiciones: ' + (value('conditions') || '') +
+        '\nObservaciones: ' + (value('observations') || '')
+      );
+    }
+
+    function loadWarrantyIntoOperation() {
+      const warranty = selectedWarrantyFromOperation();
+
+      if (!warranty) {
+        editingWarrantyId = null;
+        showStatus('Selecciona una garantia existente para modificar.', 'error');
+        return;
+      }
+
+      editingWarrantyId = Number(warranty.id);
+      setValue('workOrderId', warranty.work_order_id || '');
+      setValue('productId', warranty.product_id || '');
+      setValue('endDate', String(warranty.end_date || '').slice(0, 10));
+      setValue('conditions', warranty.conditions || '');
+      setValue('observations', warranty.observations || '');
+
+      const invoice = cache.invoices.find(item => Number(item.sale_id) === Number(warranty.sale_id));
+      setValue('warrantySaleId', invoice?.id || '');
+
+      const submit = document.querySelector('[data-submit="warranty"]');
+      if (submit) submit.textContent = 'Actualizar garantia';
+
+      updateWarrantyPreview();
+      showStatus('Editando garantia ID ' + warranty.id + '. Guarda para aplicar cambios.', '');
+    }
+
+    function resetWarrantyOperation() {
+      editingWarrantyId = null;
+      renderForm('warranty');
+      showStatus('Formulario listo para registrar una garantia nueva.', '');
+    }
+
+    async function deleteWarrantyFromOperation() {
+      const selected = selectedWarrantyFromOperation();
+      const id = editingWarrantyId || selected?.id;
+
+      if (!id) {
+        showStatus('Selecciona o carga una garantia existente para eliminar.', 'error');
+        return;
+      }
+
+      if (!confirm('Quieres eliminar esta garantia?')) return;
+
+      try {
+        showStatus('Eliminando garantia...', '');
+        await request('/api/warranties/' + id, { method: 'DELETE' });
+        editingWarrantyId = null;
+        await refreshCache();
+        renderForm('warranty');
+        showStatus('Garantia eliminada correctamente.', 'ok');
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
     }
 
     async function submitWarranty() {
       try {
-        showStatus('Registrando garantia...', '');
-        const workOrderId = requireSelectedId('workOrderId', 'una orden');
+        showStatus(editingWarrantyId ? 'Actualizando garantia...' : 'Registrando garantia...', '');
+
+        const workOrderId = value('workOrderId') ? Number(value('workOrderId')) : null;
+        const saleInvoice = selectedWarrantySaleInvoice();
+        const saleId = saleInvoice?.sale_id ? Number(saleInvoice.sale_id) : null;
         const productId = requireSelectedId('productId', 'un producto');
-        const saved = await request('/api/warranties', { method: 'POST', body: JSON.stringify({
-          workOrderId, productId,
-          endDate: value('endDate'), conditions: value('conditions'), observations: value('observations')
-        })});
+
+        if (!workOrderId && !saleId && !productId) {
+          throw new Error('La garantia debe estar relacionada con una orden, una venta o un producto.');
+        }
+
+        updateWarrantyPreview();
+
+        const saved = await request(editingWarrantyId ? '/api/warranties/' + editingWarrantyId : '/api/warranties', {
+          method: editingWarrantyId ? 'PUT' : 'POST',
+          body: JSON.stringify({
+            workOrderId,
+            saleId,
+            productId,
+            endDate: value('endDate'),
+            conditions: value('conditions'),
+            observations: value('observations')
+          })
+        });
+
         await refreshCache();
-        showStatus('Garantia creada correctamente. ID ' + saved.id, 'ok');
-      } catch (error) { showStatus(error.message, 'error'); }
+
+        if (editingWarrantyId) {
+          editingWarrantyId = null;
+          renderForm('warranty');
+          showStatus('Garantia actualizada correctamente. ID ' + saved.id, 'ok');
+        } else {
+          showStatus('Garantia creada correctamente. ID ' + saved.id, 'ok');
+        }
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
+    }
+
+
+    function selectedPaymentInvoice() {
+      const id = Number(value('invoiceId'));
+      if (!id) return null;
+      return cache.invoices.find(item => Number(item.id) === id) || null;
+    }
+
+    function updatePaymentPreview() {
+      const invoice = selectedPaymentInvoice();
+      const amount = Number(value('amount')) || 0;
+      const balance = Number(invoice?.balance_due || 0);
+      const total = Number(invoice?.total || 0);
+      const newBalance = Math.max(balance - amount, 0);
+
+      setValue('paymentCustomer', invoice?.customer_name || 'Factura no seleccionada');
+      setValue('paymentInvoiceTotal', total.toFixed(2));
+      setValue('paymentCurrentBalance', balance.toFixed(2));
+      setValue('paymentNewBalance', newBalance.toFixed(2));
+
+      setValue(
+        'paymentPreview',
+        invoice
+          ? 'Factura: ' + (invoice.invoice_number || invoice.id) +
+            '\nCliente: ' + (invoice.customer_name || '') +
+            '\nTotal factura: ' + total.toFixed(2) +
+            '\nSaldo actual: ' + balance.toFixed(2) +
+            '\nMonto a pagar: ' + amount.toFixed(2) +
+            '\nSaldo despues del pago: ' + newBalance.toFixed(2) +
+            '\nForma de pago: ' + (value('paymentMethod') || '') +
+            '\nReferencia: ' + (value('referenceNumber') || '')
+          : 'Selecciona una factura pendiente para preparar el pago.'
+      );
+
+      return { invoice, amount, balance, total, newBalance };
+    }
+
+    function loadPaymentInvoiceIntoOperation() {
+      const preview = updatePaymentPreview();
+
+      if (!preview.invoice) {
+        showStatus('Selecciona una factura pendiente para cargar.', 'error');
+        return;
+      }
+
+      if (preview.amount <= 0) {
+        showStatus('El monto debe ser mayor a cero.', 'error');
+        return;
+      }
+
+      if (preview.amount > preview.balance) {
+        showStatus('El monto no puede superar el saldo pendiente de la factura.', 'error');
+        return;
+      }
+
+      showStatus('Factura cargada. Revisa el resumen antes de registrar el pago.', '');
+    }
+
+    function resetPaymentOperation() {
+      renderForm('payment');
+      showStatus('Formulario listo para registrar un pago.', '');
     }
 
     async function submitPayment() {
@@ -1717,14 +3424,33 @@
         const invoiceId = requireSelectedId('invoiceId', 'una factura pendiente');
         const invoice = cache.invoices.find(item => Number(item.id) === invoiceId);
         const amount = Number(value('amount'));
-        if (invoice && amount > Number(invoice.balance_due)) throw new Error('El monto no puede superar el saldo pendiente de la factura.');
-        const saved = await request('/api/payments', { method: 'POST', body: JSON.stringify({
-          invoiceId, amount,
-          paymentMethod: value('paymentMethod'), referenceNumber: value('referenceNumber')
-        })});
+
+        if (amount <= 0) {
+          throw new Error('El monto debe ser mayor a cero.');
+        }
+
+        if (invoice && amount > Number(invoice.balance_due)) {
+          throw new Error('El monto no puede superar el saldo pendiente de la factura.');
+        }
+
+        updatePaymentPreview();
+
+        const saved = await request('/api/payments', {
+          method: 'POST',
+          body: JSON.stringify({
+            invoiceId,
+            amount,
+            paymentMethod: value('paymentMethod'),
+            referenceNumber: value('referenceNumber')
+          })
+        });
+
         await refreshCache();
-        showStatus(saved.message, 'ok');
-      } catch (error) { showStatus(error.message, 'error'); }
+        renderForm('payment');
+        showStatus(saved.message || 'Pago registrado correctamente.', 'ok');
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
     }
 
     const loginButton = document.getElementById('loginButton');
@@ -1742,6 +3468,206 @@
       const viewButton = event.target.closest('[data-view]');
       const formButton = event.target.closest('[data-form]');
       const submitButton = event.target.closest('[data-submit]');
+      const createUserButton = event.target.closest('#createUserButton');
+      const reloadUsersButton = event.target.closest('#reloadUsersButton');
+      const toggleUserButton = event.target.closest('[data-toggle-user]');
+      const resetPasswordButton = event.target.closest('[data-reset-password]');
+      const loadCustomerButton = event.target.closest('#loadCustomerButton');
+      const newCustomerButton = event.target.closest('#newCustomerButton');
+      const toggleCustomerButton = event.target.closest('#toggleCustomerButton');
+      const loadVehicleButton = event.target.closest('#loadVehicleButton');
+      const newVehicleButton = event.target.closest('#newVehicleButton');
+      const deleteVehicleButton = event.target.closest('#deleteVehicleButton');
+      const loadReceptionButton = event.target.closest('#loadReceptionButton');
+      const newReceptionButton = event.target.closest('#newReceptionButton');
+      const deleteReceptionButton = event.target.closest('#deleteReceptionButton');
+      const loadDiagnosticButton = event.target.closest('#loadDiagnosticButton');
+      const newDiagnosticButton = event.target.closest('#newDiagnosticButton');
+      const deleteDiagnosticButton = event.target.closest('#deleteDiagnosticButton');
+      const loadQuoteButton = event.target.closest('#loadQuoteButton');
+      const newQuoteButton = event.target.closest('#newQuoteButton');
+      const deleteQuoteButton = event.target.closest('#deleteQuoteButton');
+      const loadWorkOrderButton = event.target.closest('#loadWorkOrderButton');
+      const newWorkOrderButton = event.target.closest('#newWorkOrderButton');
+      const deleteWorkOrderButton = event.target.closest('#deleteWorkOrderButton');
+      const loadReceptionForWorkOrderButton = event.target.closest('#loadReceptionForWorkOrderButton');
+      const loadInvoiceOrderButton = event.target.closest('#loadInvoiceOrderButton');
+      const resetInvoiceOrderButton = event.target.closest('#resetInvoiceOrderButton');
+      const loadExistingInvoiceButton = event.target.closest('#loadExistingInvoiceButton');
+      const voidInvoiceButton = event.target.closest('#voidInvoiceButton');
+      const loadSaleProductButton = event.target.closest('#loadSaleProductButton');
+      const resetSaleButton = event.target.closest('#resetSaleButton');
+      const loadExistingSaleButton = event.target.closest('#loadExistingSaleButton');
+      const voidSaleButton = event.target.closest('#voidSaleButton');
+      const loadPurchaseProductButton = event.target.closest('#loadPurchaseProductButton');
+      const loadExistingPurchaseButton = event.target.closest('#loadExistingPurchaseButton');
+      const resetPurchaseButton = event.target.closest('#resetPurchaseButton');
+      const voidPurchaseButton = event.target.closest('#voidPurchaseButton');
+      const loadWarrantyButton = event.target.closest('#loadWarrantyButton');
+      const newWarrantyButton = event.target.closest('#newWarrantyButton');
+      const deleteWarrantyButton = event.target.closest('#deleteWarrantyButton');
+      const loadPaymentInvoiceButton = event.target.closest('#loadPaymentInvoiceButton');
+      const resetPaymentButton = event.target.closest('#resetPaymentButton');
+      if (loadCustomerButton) {
+        loadCustomerIntoOperation();
+        return;
+      }
+      if (newCustomerButton) {
+        resetCustomerOperation();
+        return;
+      }
+      if (toggleCustomerButton) {
+        toggleCustomerFromOperation();
+        return;
+      }
+      if (loadVehicleButton) {
+        loadVehicleIntoOperation();
+        return;
+      }
+      if (newVehicleButton) {
+        resetVehicleOperation();
+        return;
+      }
+      if (deleteVehicleButton) {
+        deleteVehicleFromOperation();
+        return;
+      }
+      if (loadReceptionButton) {
+        loadReceptionIntoOperation();
+        return;
+      }
+      if (newReceptionButton) {
+        resetReceptionOperation();
+        return;
+      }
+      if (deleteReceptionButton) {
+        deleteReceptionFromOperation();
+        return;
+      }
+      if (loadDiagnosticButton) {
+        loadDiagnosticIntoOperation();
+        return;
+      }
+      if (newDiagnosticButton) {
+        resetDiagnosticOperation();
+        return;
+      }
+      if (deleteDiagnosticButton) {
+        deleteDiagnosticFromOperation();
+        return;
+      }
+      if (loadQuoteButton) {
+        loadQuoteIntoOperation();
+        return;
+      }
+      if (newQuoteButton) {
+        resetQuoteOperation();
+        return;
+      }
+      if (deleteQuoteButton) {
+        deleteQuoteFromOperation();
+        return;
+      }
+      if (loadWorkOrderButton) {
+        loadWorkOrderIntoOperation();
+        return;
+      }
+      if (newWorkOrderButton) {
+        resetWorkOrderOperation();
+        return;
+      }
+      if (deleteWorkOrderButton) {
+        deleteWorkOrderFromOperation();
+        return;
+      }
+      if (loadReceptionForWorkOrderButton) {
+        loadReceptionForWorkOrder();
+        return;
+      }
+      if (loadInvoiceOrderButton) {
+        loadInvoiceOrderIntoOperation();
+        return;
+      }
+      if (resetInvoiceOrderButton) {
+        resetInvoiceOrderOperation();
+        return;
+      }
+      if (loadExistingInvoiceButton) {
+        loadExistingInvoiceIntoOperation();
+        return;
+      }
+      if (voidInvoiceButton) {
+        voidInvoiceFromOperation();
+        return;
+      }
+      if (loadSaleProductButton) {
+        loadSaleProductIntoOperation();
+        return;
+      }
+      if (resetSaleButton) {
+        resetSaleOperation();
+        return;
+      }
+      if (loadExistingSaleButton) {
+        loadExistingSaleIntoOperation();
+        return;
+      }
+      if (voidSaleButton) {
+        voidSaleFromOperation();
+        return;
+      }
+      if (loadPurchaseProductButton) {
+        loadPurchaseProductIntoOperation();
+        return;
+      }
+      if (loadExistingPurchaseButton) {
+        loadExistingPurchaseIntoOperation();
+        return;
+      }
+      if (resetPurchaseButton) {
+        resetPurchaseOperation();
+        return;
+      }
+      if (voidPurchaseButton) {
+        voidPurchaseFromOperation();
+        return;
+      }
+      if (loadWarrantyButton) {
+        loadWarrantyIntoOperation();
+        return;
+      }
+      if (newWarrantyButton) {
+        resetWarrantyOperation();
+        return;
+      }
+      if (deleteWarrantyButton) {
+        deleteWarrantyFromOperation();
+        return;
+      }
+      if (loadPaymentInvoiceButton) {
+        loadPaymentInvoiceIntoOperation();
+        return;
+      }
+      if (resetPaymentButton) {
+        resetPaymentOperation();
+        return;
+      }
+      if (createUserButton) {
+        createAdminUser();
+        return;
+      }
+      if (reloadUsersButton) {
+        loadView('user-admin');
+        return;
+      }
+      if (toggleUserButton) {
+        toggleAdminUser(toggleUserButton.dataset.toggleUser, toggleUserButton.dataset.active === 'true');
+        return;
+      }
+      if (resetPasswordButton) {
+        resetAdminPassword(resetPasswordButton.dataset.resetPassword);
+        return;
+      }
       if (printReportButton) {
         printCurrentReport();
         return;
@@ -1771,4 +3697,8 @@
   </script>
 </body>
 </html>
+
+
+
+
 

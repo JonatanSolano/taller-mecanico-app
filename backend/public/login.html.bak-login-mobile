@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Centro Motor - Acceso</title>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --panel: #ffffff;
+      --ink: #102033;
+      --muted: #607083;
+      --line: #d7dee8;
+      --primary: #1f6f78;
+      --primary-dark: #15545b;
+      --accent: #f05a1a;
+      --danger: #c92a2a;
+      --success: #0b7285;
+      --shadow: 0 22px 60px rgba(15, 23, 42, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      color: var(--ink);
+      background:
+        linear-gradient(90deg, rgba(17, 24, 39, 0.88), rgba(31, 111, 120, 0.74)),
+        url("/assets/centro-motor-logo.png") center 42px / min(540px, 72vw) no-repeat,
+        var(--bg);
+      display: grid;
+      place-items: center;
+      padding: 28px;
+    }
+
+    .login-shell {
+      width: min(1040px, 100%);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 420px;
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.4);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .intro {
+      min-height: 560px;
+      padding: 42px;
+      background: #111827;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand img {
+      width: 92px;
+      height: 60px;
+      object-fit: contain;
+      background: white;
+      border-radius: 8px;
+      padding: 6px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .brand span {
+      display: block;
+      margin-top: 6px;
+      color: #cbd5e1;
+      font-size: 13px;
+    }
+
+    .intro-copy h2 {
+      max-width: 520px;
+      margin: 0;
+      font-size: 34px;
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+
+    .intro-copy p {
+      max-width: 520px;
+      margin: 16px 0 0;
+      color: #d7dee8;
+      line-height: 1.55;
+      font-size: 15px;
+    }
+
+    .status-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .status-card {
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 8px;
+      padding: 14px;
+      background: rgba(255,255,255,0.06);
+    }
+
+    .status-card strong {
+      display: block;
+      font-size: 17px;
+    }
+
+    .status-card span {
+      display: block;
+      margin-top: 6px;
+      color: #cbd5e1;
+      font-size: 12px;
+    }
+
+    .login-panel {
+      padding: 42px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .login-panel h2 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .login-panel p {
+      margin: 8px 0 24px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    label {
+      display: block;
+      margin-top: 14px;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    input {
+      width: 100%;
+      margin-top: 6px;
+      border: 1px solid #bcccdc;
+      border-radius: 6px;
+      padding: 11px 12px;
+      color: var(--ink);
+      font: inherit;
+      background: white;
+    }
+
+    input:focus {
+      outline: 3px solid rgba(31, 111, 120, 0.18);
+      border-color: var(--primary);
+    }
+
+    button {
+      width: 100%;
+      margin-top: 20px;
+      border: 0;
+      border-radius: 6px;
+      padding: 12px 14px;
+      background: var(--primary);
+      color: white;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--primary-dark); }
+    button:disabled { cursor: wait; opacity: 0.72; }
+
+    .help-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .help-row a {
+      color: var(--primary);
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .alert {
+      margin-top: 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: var(--muted);
+      background: #f8fafc;
+      font-size: 14px;
+    }
+
+    .alert.ok {
+      border-color: #99e9f2;
+      color: var(--success);
+      background: #e3fafc;
+      font-weight: 800;
+    }
+
+    .alert.error {
+      border-color: #ffc9c9;
+      color: var(--danger);
+      background: #fff5f5;
+      font-weight: 800;
+    }
+
+    @media (max-width: 860px) {
+      body { padding: 0; place-items: stretch; }
+      .login-shell {
+        min-height: 100vh;
+        grid-template-columns: 1fr;
+        border-radius: 0;
+      }
+      .intro {
+        min-height: auto;
+        padding: 28px;
+        gap: 42px;
+      }
+      .intro-copy h2 { font-size: 28px; }
+      .status-row { grid-template-columns: 1fr; }
+      .login-panel { padding: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="login-shell">
+    <section class="intro" aria-label="Resumen del sistema">
+      <div class="brand">
+        <img src="/assets/centro-motor-logo.png" alt="Centro Motor" />
+        <div>
+          <h1>Centro Motor</h1>
+          <span>Administracion de taller mecanico</span>
+        </div>
+      </div>
+
+      <div class="intro-copy">
+        <h2>Control operativo para recepciones, ordenes, inventario y facturacion.</h2>
+        <p>Acceso seguro al sistema conectado a PostgreSQL para administrar los procesos principales del taller.</p>
+      </div>
+
+      <div class="status-row" aria-label="Modulos principales">
+        <div class="status-card">
+          <strong>Ordenes</strong>
+          <span>Recepcion, diagnostico y seguimiento.</span>
+        </div>
+        <div class="status-card">
+          <strong>Inventario</strong>
+          <span>Compras, ventas y existencias.</span>
+        </div>
+        <div class="status-card">
+          <strong>Reportes</strong>
+          <span>Indicadores y auditoria.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="login-panel" aria-label="Inicio de sesion">
+      <h2>Iniciar sesion</h2>
+      <p>Ingresa tus credenciales para acceder al panel principal.</p>
+
+      <form id="loginForm">
+        <label for="user">Usuario</label>
+        <input id="user" name="user" autocomplete="username" value="admin" required />
+
+        <label for="password">Contrasena</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" value="Admin12345" required />
+
+        <button id="loginButton" type="submit">Entrar al sistema</button>
+      </form>
+
+      <div class="help-row">
+        <span>API local: puerto 4000</span>
+        <a href="/health">Ver estado</a>
+      </div>
+
+      <div id="status" class="alert">Esperando credenciales.</div>
+    </section>
+  </main>
+
+  <script>
+    const statusBox = document.getElementById('status');
+    const button = document.getElementById('loginButton');
+
+    function setStatus(message, type = '') {
+      statusBox.className = 'alert ' + type;
+      statusBox.textContent = message;
+    }
+
+    function saveSession(json) {
+      sessionStorage.setItem('centroMotorSession', JSON.stringify({
+        token: json.token,
+        user: json.user,
+        roles: json.roles,
+        permissions: json.permissions,
+        savedAt: new Date().toISOString()
+      }));
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      button.disabled = true;
+      setStatus('Validando credenciales...');
+      try {
+        const response = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            usernameOrEmail: document.getElementById('user').value,
+            password: document.getElementById('password').value
+          })
+        });
+        const json = await response.json();
+        if (!response.ok) throw new Error(json.message || 'Credenciales invalidas');
+        saveSession(json);
+        setStatus('Acceso validado. Entrando al panel principal...', 'ok');
+        window.location.href = '/app-test';
+      } catch (error) {
+        setStatus(error.message, 'error');
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

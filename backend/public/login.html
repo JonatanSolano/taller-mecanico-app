@@ -240,6 +240,133 @@
       .status-row { grid-template-columns: 1fr; }
       .login-panel { padding: 28px; }
     }
+
+    /* Login mobile polish final */
+    @media (max-width: 860px) {
+      body {
+        min-height: 100dvh;
+        background: #f4f6f8;
+        padding: 10px;
+        place-items: start center;
+      }
+
+      .login-shell {
+        min-height: auto;
+        width: 100%;
+        border-radius: 10px;
+        box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16);
+      }
+
+      .intro {
+        min-height: auto;
+        padding: 22px 20px;
+        gap: 18px;
+        justify-content: flex-start;
+      }
+
+      .brand {
+        gap: 12px;
+      }
+
+      .brand img {
+        width: 76px;
+        height: 54px;
+      }
+
+      .brand h1 {
+        font-size: 24px;
+      }
+
+      .brand span {
+        font-size: 12px;
+      }
+
+      .intro-copy h2 {
+        font-size: 24px;
+        line-height: 1.15;
+      }
+
+      .intro-copy p {
+        margin-top: 10px;
+        font-size: 14px;
+        line-height: 1.45;
+      }
+
+      .status-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .status-card {
+        padding: 12px;
+      }
+
+      .status-card strong {
+        font-size: 15px;
+      }
+
+      .status-card span {
+        margin-top: 4px;
+        font-size: 11px;
+      }
+
+      .login-panel {
+        padding: 24px 20px 28px;
+      }
+
+      .login-panel h2 {
+        font-size: 22px;
+      }
+
+      .login-panel p {
+        margin-bottom: 20px;
+      }
+
+      input {
+        min-height: 42px;
+      }
+
+      button {
+        min-height: 46px;
+        margin-top: 18px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      body {
+        padding: 8px;
+      }
+
+      .intro {
+        padding: 20px 18px;
+      }
+
+      .brand img {
+        width: 70px;
+        height: 50px;
+      }
+
+      .brand h1 {
+        font-size: 23px;
+      }
+
+      .intro-copy h2 {
+        font-size: 23px;
+      }
+
+      .login-panel {
+        padding: 22px 18px 26px;
+      }
+    }
+
+
+    /* Hide technical login footer on mobile */
+    @media (max-width: 860px) {
+      .help-row {
+        display: none;
+      }
+    }
+
   </style>
 </head>
 <body>
