@@ -925,8 +925,8 @@
         </div>
       </div>
 
-      <div class="nav-group nav-section" data-nav-section="operaciones">
-        <button type="button" class="nav-section-toggle" aria-expanded="false">
+      <div class="nav-group nav-section is-open" data-nav-section="operaciones">
+        <button type="button" class="nav-section-toggle" aria-expanded="true">
           <span>Operaciones</span>
           <span class="nav-chevron">v</span>
         </button>
@@ -1019,16 +1019,17 @@
     }
 
 
-    document.querySelectorAll('.nav-section-toggle').forEach(button => {
-      button.addEventListener('click', () => {
-        const section = button.closest('.nav-section');
-        if (!section) return;
-        const open = section.classList.toggle('is-open');
-        button.setAttribute('aria-expanded', String(open));
-      });
+    document.addEventListener('click', event => {
+      const sectionToggle = event.target.closest('.nav-section-toggle');
+      if (!sectionToggle) return;
+      event.preventDefault();
+      const section = sectionToggle.closest('.nav-section');
+      if (!section) return;
+      const open = section.classList.toggle('is-open');
+      sectionToggle.setAttribute('aria-expanded', String(open));
     });
 
-    document.querySelectorAll('.nav-button').forEach(button => {
+document.querySelectorAll('.nav-button').forEach(button => {
       const label = button.textContent.trim();
       button.title = label;
       button.dataset.short = label.split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase();
@@ -1082,17 +1083,7 @@
     }
 
     function setActive(name) {
-  
-    document.querySelectorAll('.nav-section-toggle').forEach(button => {
-      button.addEventListener('click', () => {
-        const section = button.closest('.nav-section');
-        if (!section) return;
-        const open = section.classList.toggle('is-open');
-        button.setAttribute('aria-expanded', String(open));
-      });
-    });
-
-    document.querySelectorAll('.nav-button').forEach(button => {
+document.querySelectorAll('.nav-button').forEach(button => {
         button.classList.toggle('active', button.dataset.view === name || button.dataset.form === name);
       });
     }
@@ -3697,6 +3688,7 @@
   </script>
 </body>
 </html>
+
 
 
 
