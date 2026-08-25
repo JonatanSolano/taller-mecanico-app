@@ -8,6 +8,186 @@ export const operationsRouter = Router();
 
 operationsRouter.use(authenticate);
 
+const asyncHandler = (fn) => (req, res, next) => {
+  Promise.resolve(fn(req, res, next)).catch(next);
+};
+
+
+let operationalProcessSchemaReady = false;
+
+async function ensureOperationalProcessSchema() {
+  if (operationalProcessSchemaReady) return;
+  await query("create sequence if not exists operational_process_seq");
+  await query(`
+    create table if not exists operational_process (
+      id bigserial primary key,
+      process_number varchar(20) not null unique default ('PRO-' || lpad(nextval('operational_process_seq')::text, 6, '0')),
+      customer_id integer,
+      vehicle_id integer,
+      reception_id integer,
+      diagnostic_id integer,
+      quote_id integer,
+      work_order_id integer,
+      invoice_id integer,
+      current_step varchar(40) not null default 'reception',
+      status varchar(30) not null default 'in_progress',
+      last_message text,
+      created_by_user_id integer,
+      updated_by_user_id integer,
+      created_at timestamp not null default now(),
+      updated_at timestamp not null default now()
+    )
+  `);
+  await query("create index if not exists idx_operational_process_number on operational_process(process_number)");
+  await query("create index if not exists idx_operational_process_reception on operational_process(reception_id)");
+  await query("create index if not exists idx_operational_process_customer_vehicle on operational_process(customer_id, vehicle_id)");
+  operationalProcessSchemaReady = true;
+}
+
+function processStepMessage(step) {
+  const messages = {
+    reception: "Recepcion registrada. Siguiente paso: crear diagnostico.",
+    diagnostic: "Diagnostico registrado. Siguiente paso: crear cotizacion.",
+    quote: "Cotizacion registrada. Siguiente paso: aprobar cotizacion y crear orden.",
+    work_order: "Orden creada. Siguiente paso: facturar orden.",
+    invoice: "Factura creada. Siguiente paso: registrar pago.",
+    payment: "Pago registrado. Proceso finalizado."
+  };
+  return messages[step] || "Proceso en seguimiento.";
+}
+
+async function getOperationalProcess(processNumber) {
+  await ensureOperationalProcessSchema();
+  const { rows } = await query(
+    `select op.*,
+            c.full_name as customer_name,
+            c.identification as customer_identification,
+            v.plate_number as vehicle_plate,
+            vb.name as vehicle_brand,
+            vm.name as vehicle_model,
+            r.reception_number,
+            null::text as diagnostic_number,
+            q.quote_number,
+            wo.order_number,
+            i.invoice_number
+       from operational_process op
+       left join customer c on c.id = op.customer_id
+       left join vehicle v on v.id = op.vehicle_id
+       left join vehicle_brand vb on vb.id = v.brand_id
+       left join vehicle_model vm on vm.id = v.model_id
+       left join vehicle_reception r on r.id = op.reception_id
+       left join diagnostic d on d.id = op.diagnostic_id
+       left join quote q on q.id = op.quote_id
+       left join work_order wo on wo.id = op.work_order_id
+       left join invoice i on i.id = op.invoice_id
+      where op.process_number = $1`,
+    [processNumber]
+  );
+  return rows[0] || null;
+}
+
+operationsRouter.get("/processes", async (req, res, next) => {
+  try {
+    await ensureOperationalProcessSchema();
+    const { rows } = await query(
+      `select op.process_number,
+              op.current_step,
+              op.status,
+              op.last_message,
+              op.updated_at,
+              c.full_name as customer_name,
+              c.identification as customer_identification,
+              v.plate_number,
+              vb.name as brand_name,
+              vm.name as model_name,
+              r.reception_number,
+              q.quote_number,
+              wo.order_number,
+              i.invoice_number,
+              i.total as invoice_total,
+              i.balance_due
+         from operational_process op
+         left join customer c on c.id = op.customer_id
+         left join vehicle v on v.id = op.vehicle_id
+         left join vehicle_brand vb on vb.id = v.brand_id
+         left join vehicle_model vm on vm.id = v.model_id
+         left join vehicle_reception r on r.id = op.reception_id
+         left join quote q on q.id = op.quote_id
+         left join work_order wo on wo.id = op.work_order_id
+         left join invoice i on i.id = op.invoice_id
+        order by op.updated_at desc, op.id desc
+        limit 200`
+    );
+    res.json(rows);
+  } catch (error) {
+    next(error);
+  }
+});
+
+operationsRouter.get("/processes/:processNumber", async (req, res, next) => {
+  try {
+    const processNumber = String(req.params.processNumber || "").trim().toUpperCase();
+    const row = await getOperationalProcess(processNumber);
+    if (!row) {
+      return res.status(404).json({ error: "No se encontro un proceso con ese consecutivo." });
+    }
+    res.json(row);
+  } catch (error) {
+    next(error);
+  }
+});
+
+operationsRouter.post("/processes/sync", async (req, res, next) => {
+  try {
+  await ensureOperationalProcessSchema();
+  const body = req.body || {};
+  const processNumber = body.processNumber ? String(body.processNumber).trim().toUpperCase() : null;
+  const currentStep = String(body.currentStep || "reception").trim();
+  const status = currentStep === "payment" ? "completed" : "in_progress";
+  const lastMessage = processStepMessage(currentStep);
+
+  const ids = {
+    customerId: body.customerId || null,
+    vehicleId: body.vehicleId || null,
+    receptionId: body.receptionId || null,
+    diagnosticId: body.diagnosticId || null,
+    quoteId: body.quoteId || null,
+    workOrderId: body.workOrderId || null,
+    invoiceId: body.invoiceId || null
+  };
+
+  let existing = null;
+
+  if (processNumber) {
+    existing = await getOperationalProcess(processNumber);
+  }
+
+  if (!existing && ids.receptionId) {
+    const found = await query("select process_number from operational_process where reception_id = $1 order by id desc limit 1", [ids.receptionId]);
+    if (found.rows[0]) existing = await getOperationalProcess(found.rows[0].process_number);
+  }
+
+  if (!existing) {
+    const inserted = await query(
+      "insert into operational_process (customer_id, vehicle_id, reception_id, diagnostic_id, quote_id, work_order_id, invoice_id, current_step, status, last_message, created_by_user_id, updated_by_user_id) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning process_number",
+      [ids.customerId, ids.vehicleId, ids.receptionId, ids.diagnosticId, ids.quoteId, ids.workOrderId, ids.invoiceId, currentStep, status, lastMessage, req.user?.id || null, req.user?.id || null]
+    );
+    const row = await getOperationalProcess(inserted.rows[0].process_number);
+    return res.status(201).json(row);
+  }
+
+  await query(
+    "update operational_process set customer_id = coalesce($1, customer_id), vehicle_id = coalesce($2, vehicle_id), reception_id = coalesce($3, reception_id), diagnostic_id = coalesce($4, diagnostic_id), quote_id = coalesce($5, quote_id), work_order_id = coalesce($6, work_order_id), invoice_id = coalesce($7, invoice_id), current_step = $8, status = $9, last_message = $10, updated_by_user_id = $11, updated_at = now() where process_number = $12",
+    [ids.customerId, ids.vehicleId, ids.receptionId, ids.diagnosticId, ids.quoteId, ids.workOrderId, ids.invoiceId, currentStep, status, lastMessage, req.user?.id || null, existing.process_number]
+  );
+
+  const row = await getOperationalProcess(existing.process_number);
+  res.json(row);
+  } catch (error) {
+    next(error);
+  }
+});
+
 operationsRouter.get("/dashboard", async (req, res, next) => {
   try {
     const { rows } = await query("select * from vw_dashboard_summary");
@@ -1109,6 +1289,58 @@ operationsRouter.get("/invoices", requirePermission("invoices.read"), async (req
        limit 100`
     );
     res.json(rows);
+  } catch (error) {
+    next(error);
+  }
+});
+
+
+const invoiceUpdateSchema = z.object({
+  paymentMethod: z.string().optional().nullable(),
+  status: z.enum(["pending", "on_hold", "cancelled"]).default("pending")
+});
+
+operationsRouter.put("/invoices/:id", requirePermission("invoices.read"), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const data = invoiceUpdateSchema.parse(req.body);
+
+    const previous = await query("select * from invoice where id = $1", [id]);
+    if (previous.rows.length === 0) {
+      return res.status(404).json({ message: "Factura no encontrada" });
+    }
+
+    const invoice = previous.rows[0];
+
+    if (!invoice.work_order_id) {
+      return res.status(409).json({
+        message: "Desde esta pantalla solo se modifica una factura generada por orden de trabajo."
+      });
+    }
+
+    if (Number(invoice.balance_due) < Number(invoice.total)) {
+      return res.status(409).json({
+        message: "No se puede modificar la factura porque ya tiene pagos registrados."
+      });
+    }
+
+    const updated = await query(
+      "update invoice set payment_method = $1, status = $2 where id = $3 returning *",
+      [data.paymentMethod || null, data.status, id]
+    );
+
+    await audit({
+      userId: req.user.id,
+      module: "invoices",
+      action: "update",
+      entity: "invoice",
+      entityId: id,
+      oldValues: invoice,
+      newValues: updated.rows[0],
+      req
+    });
+
+    res.json(updated.rows[0]);
   } catch (error) {
     next(error);
   }

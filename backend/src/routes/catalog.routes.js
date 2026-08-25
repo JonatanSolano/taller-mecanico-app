@@ -17,6 +17,16 @@ const clientSchema = z.object({
   address: z.string().optional().nullable()
 });
 
+const vehicleBrandSchema = z.object({
+  name: z.string().min(2).max(100)
+});
+
+const vehicleModelSchema = z.object({
+  brandId: z.coerce.number().int().positive(),
+  name: z.string().min(1).max(100),
+  transmissionType: z.string().min(3).max(80).default("Manual / Automatica")
+});
+
 catalogRouter.get("/customers", requirePermission("customers.read"), async (req, res, next) => {
   try {
     const search = `%${req.query.search || ""}%`;
@@ -249,6 +259,56 @@ const settingsSchema = z.object({
   warrantyDays: z.number().int().min(0).max(3650)
 });
 
+catalogRouter.get("/vehicle-catalog", requirePermission("vehicles.read"), async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      `select m.id, b.name as brand_name, m.name as model_name, m.transmission_type, m.active
+       from vehicle_model m
+       join vehicle_brand b on b.id = m.brand_id
+       where b.active = true
+       order by b.name, m.name`
+    );
+    res.json(rows);
+  } catch (error) {
+    next(error);
+  }
+});
+
+catalogRouter.post("/vehicle-brands", requirePermission("catalogs.write"), async (req, res, next) => {
+  try {
+    const data = vehicleBrandSchema.parse(req.body);
+    const { rows } = await query(
+      `insert into vehicle_brand (name, active)
+       values ($1, true)
+       on conflict (name) do update set active = true
+       returning id, name, active`,
+      [data.name.trim()]
+    );
+    await audit({ userId: req.user.id, module: "catalogs", action: "create_brand", entity: "vehicle_brand", entityId: rows[0].id, newValues: rows[0], req });
+    res.status(201).json(rows[0]);
+  } catch (error) {
+    next(error);
+  }
+});
+
+catalogRouter.post("/vehicle-models", requirePermission("catalogs.write"), async (req, res, next) => {
+  try {
+    const data = vehicleModelSchema.parse(req.body);
+    const { rows } = await query(
+      `insert into vehicle_model (brand_id, name, transmission_type, active)
+       values ($1, $2, $3, true)
+       on conflict (brand_id, name)
+       do update set active = true, transmission_type = excluded.transmission_type
+       returning id, brand_id, name, transmission_type, active`,
+      [data.brandId, data.name.trim(), data.transmissionType.trim()]
+    );
+    await audit({ userId: req.user.id, module: "catalogs", action: "create_model", entity: "vehicle_model", entityId: rows[0].id, newValues: rows[0], req });
+    res.status(201).json(rows[0]);
+  } catch (error) {
+    next(error);
+  }
+});
+
 catalogRouter.get("/settings", requirePermission("settings.manage"), async (req, res, next) => {
   try {
     const { rows } = await query(
@@ -333,7 +393,7 @@ catalogRouter.get("/lookups", async (req, res, next) => {
   try {
     const [brands, models, vehicleTypes, fuelTypes, services] = await Promise.all([
       query("select id, name from vehicle_brand where active order by name"),
-      query("select id, brand_id, name from vehicle_model where active order by name"),
+      query("select id, brand_id, name, transmission_type from vehicle_model where active order by name"),
       query("select id, name from vehicle_type where active order by name"),
       query("select id, name from fuel_type where active order by name"),
       query("select id, code, name, base_price from service_catalog where active order by name")

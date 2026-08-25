@@ -913,6 +913,79 @@
       }
     }
 
+  
+    .flow-panel {
+      display: grid;
+      gap: 14px;
+    }
+
+    .flow-step {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface-2);
+      padding: 14px;
+    }
+
+    .flow-step.active {
+      border-color: rgba(31,111,120,0.45);
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+    }
+
+    .flow-step-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 10px;
+    }
+
+    .flow-step-header h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .flow-step-header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .flow-badge {
+      min-width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: white;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+    }
+
+    .flow-question {
+      margin: 10px 0 8px;
+      color: var(--text);
+      font-weight: 800;
+    }
+
+    .flow-note {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .flow-inline-status {
+      margin-top: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+      padding: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
   </style>
 </head>
 <body>
@@ -939,6 +1012,7 @@
         <button class="nav-button" data-view="dashboard">Panel principal</button>
         <button class="nav-button" data-view="customers">Clientes</button>
         <button class="nav-button" data-view="vehicles">Vehiculos</button>
+        <button class="nav-button" data-view="vehicle-catalog">Catalogo vehiculos</button>
         <button class="nav-button" data-view="receptions">Recepciones</button>
         <button class="nav-button" data-view="diagnostics">Diagnosticos</button>
         <button class="nav-button" data-view="quotes">Cotizaciones</button>
@@ -950,6 +1024,7 @@
         <button class="nav-button" data-view="reports-sales">Ventas</button>
         <button class="nav-button" data-view="reports-low-stock">Stock bajo</button>
         <button class="nav-button" data-view="reports-charts">Graficos</button>
+        <button class="nav-button" data-view="process-tracking">Seguimiento</button>
         <button class="nav-button" data-view="audit">Auditoria</button>
         <button class="nav-button" data-view="settings">Configuracion</button>
         <button class="nav-button" data-view="user-admin">Usuarios</button>
@@ -1013,9 +1088,11 @@
     let ready = false;
     let cache = { customers: [], vehicles: [], receptions: [], diagnostics: [], quotes: [], workOrders: [], products: [], suppliers: [], invoices: [], warranties: [], lookups: null };
     let currentReport = null;
+    let currentProcessNumber = sessionStorage.getItem('centroMotorProcessNumber') || '';
     let editingCustomerId = null;
     let editingVehicleId = null;
     let editingReceptionId = null;
+    let lastReceptionId = null;
     let editingDiagnosticId = null;
     let editingQuoteId = null;
     let editingWorkOrderId = null;
@@ -1078,7 +1155,8 @@ document.querySelectorAll('.nav-button').forEach(button => {
     const routes = {
       dashboard: { title: 'Panel principal', subtitle: 'Indicadores operativos y financieros.', path: '/api/dashboard', type: 'metrics' },
       customers: { title: 'Clientes', subtitle: 'Consulta profesional de clientes registrados.', path: '/api/customers', columns: ['id', 'customer_type', 'full_name', 'identification', 'phone', 'email', 'active', 'created_at'] },
-      vehicles: { title: 'Vehiculos', subtitle: 'Vehiculos relacionados con clientes.', path: '/api/vehicles', columns: ['id', 'plate_number', 'customer_name', 'brand_name', 'model_name'] },
+      vehicles: { title: 'Vehiculos', subtitle: 'Vehiculos relacionados con clientes.', path: '/api/vehicles', columns: ['plate_number', 'customer_name', 'brand_name', 'model_name'] },
+      'vehicle-catalog': { title: 'Catalogo de vehiculos', subtitle: 'Marcas, modelos y transmisiones disponibles.', path: '/api/vehicle-catalog', columns: ['brand_name', 'model_name', 'transmission_type', 'active'], type: 'vehicleCatalog' },
       receptions: { title: 'Recepciones', subtitle: 'Ingresos de vehiculos al taller.', path: '/api/receptions', columns: ['id', 'reception_number', 'customer_name', 'plate_number', 'visit_reason', 'status'] },
       diagnostics: { title: 'Diagnosticos', subtitle: 'Evaluaciones tecnicas registradas.', path: '/api/diagnostics', columns: ['id', 'reception_number', 'customer_name', 'plate_number', 'estimated_cost', 'status'] },
       quotes: { title: 'Cotizaciones', subtitle: 'Propuestas economicas para aprobacion.', path: '/api/quotes', columns: ['id', 'quote_number', 'customer_name', 'plate_number', 'total', 'status'] },
@@ -1090,6 +1168,7 @@ document.querySelectorAll('.nav-button').forEach(button => {
       'reports-sales': { title: 'Reporte de ventas', subtitle: 'Ventas confirmadas por periodo.', path: '/api/reports/sales-by-period', columns: ['day', 'sales_count', 'total'] },
       'reports-low-stock': { title: 'Productos con stock bajo', subtitle: 'Productos que requieren atencion de inventario.', path: '/api/reports/low-stock', columns: ['code', 'name', 'current_stock', 'min_stock'] },
       'reports-charts': { title: 'Reportes graficos', subtitle: 'Graficos operativos y financieros.', path: '/api/reports/charts', type: 'charts' },
+      'process-tracking': { title: 'Seguimiento de procesos', subtitle: 'Trazabilidad completa por consecutivo desde recepcion hasta pago.', path: '/api/processes', columns: ['process_number', 'current_step', 'status', 'customer_name', 'customer_identification', 'plate_number', 'brand_name', 'model_name', 'reception_number', 'quote_number', 'order_number', 'invoice_number', 'invoice_total', 'balance_due', 'last_message', 'updated_at'] },
       audit: { title: 'Auditoria', subtitle: 'Eventos recientes del sistema.', path: '/api/audit-logs', columns: ['id', 'event_at', 'username', 'module_name', 'action_name', 'entity_name', 'entity_id'] },
       settings: { title: 'Configuracion general', subtitle: 'Personalizacion del taller, datos fiscales y parametros comerciales.', path: '/api/settings', type: 'settings' },
       'user-admin': { title: 'Usuarios', subtitle: 'Administracion de usuarios, roles y accesos del sistema.', path: '/api/auth/admin/users', type: 'users' }
@@ -1209,6 +1288,40 @@ document.querySelectorAll('.nav-button').forEach(button => {
       return text;
     }
 
+    function requireNumber(id, label, options = {}) {
+      const raw = value(id).trim();
+      if (raw === '') throw new Error(label + ' es obligatorio.');
+      const number = Number(raw);
+      if (!Number.isFinite(number)) throw new Error(label + ' debe ser numerico.');
+      if (options.integer && !Number.isInteger(number)) throw new Error(label + ' debe ser un numero entero.');
+      if (options.min !== undefined && number < options.min) throw new Error(label + ' no puede ser menor a ' + options.min + '.');
+      if (options.max !== undefined && number > options.max) throw new Error(label + ' no puede ser mayor a ' + options.max + '.');
+      return number;
+    }
+
+    function requireCostaRicaIdentification(id, label = 'La identificacion') {
+      const text = value(id).trim();
+      if (!/^[0-9]{9}$/.test(text)) throw new Error(label + ' debe tener exactamente 9 digitos numericos.');
+      return text;
+    }
+
+    function requirePhone(id, label = 'El telefono') {
+      const text = value(id).trim();
+      const digits = text.replace(/\D/g, '');
+      if (!/^[0-9]{8}$/.test(digits)) throw new Error(label + ' debe tener 8 digitos numericos.');
+      return text;
+    }
+
+    function requireEmail(id, label = 'El correo') {
+      const text = value(id).trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) throw new Error(label + ' debe tener un formato valido.');
+      return text;
+    }
+
+    function optionalText(id) {
+      return value(id).trim() || null;
+    }
+
     function escapeHtml(text) {
       return String(text ?? '').replace(/[&<>"']/g, char => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -1226,25 +1339,29 @@ document.querySelectorAll('.nav-button').forEach(button => {
         invoice_number: 'Factura', sale_number: 'Venta', product_name: 'Producto', end_date: 'Fin garantia',
         total: 'Total', balance_due: 'Saldo', day: 'Fecha', sales_count: 'Ventas', min_stock: 'Minimo',
         event_at: 'Fecha', username: 'Usuario', module_name: 'Modulo', action_name: 'Accion', entity_name: 'Entidad', entity_id: 'ID entidad',
-        workshop_name: 'Taller', legal_identification: 'Identificacion legal', logo_url: 'Logo', tax_rate: 'Impuesto', currency: 'Moneda', warranty_days: 'Dias garantia'
+        workshop_name: 'Taller', legal_identification: 'Identificacion legal', logo_url: 'Logo', tax_rate: 'Impuesto', currency: 'Moneda', warranty_days: 'Dias garantia',
+        process_number: 'Consecutivo', current_step: 'Paso actual', last_message: 'Detalle', updated_at: 'Actualizado',
+        customer_identification: 'Identificacion', brand_name: 'Marca', model_name: 'Modelo', invoice_total: 'Total factura'
       }[key] || key;
     }
 
     function formatValue(key, value) {
       if (value === null || value === undefined || value === '') return '';
       if (key === 'customer_type') return value === 'legal' ? 'Juridico' : 'Fisico';
+      if (key === 'current_step') return ({ reception: 'Recepcion', diagnostic: 'Diagnostico', quote: 'Cotizacion', work_order: 'Orden', invoice: 'Factura', payment: 'Pago' }[value] || value);
+      if (key === 'status') return ({ in_progress: 'En proceso', completed: 'Finalizado', pending: 'Pendiente', on_hold: 'En revision', cancelled: 'Cancelado' }[value] || value);
       if (key === 'active') return value ? 'Activo' : 'Inactivo';
-      if (['total', 'balance_due', 'sale_price', 'estimated_cost', 'unit_price', 'unit_cost'].includes(key)) {
+      if (['total', 'invoice_total', 'balance_due', 'sale_price', 'estimated_cost', 'unit_price', 'unit_cost'].includes(key)) {
         return money(value);
       }
-      if (['event_at', 'end_date', 'day', 'created_at'].includes(key)) return shortDate(value);
+      if (['event_at', 'end_date', 'day', 'created_at', 'updated_at'].includes(key)) return shortDate(value);
       return value;
     }
 
     function formatCell(key, value) {
       const display = formatValue(key, value);
       if (key === 'status' || key === 'active' || key === 'customer_type') return '<span class="status-badge">' + escapeHtml(display) + '</span>';
-      if (['total', 'balance_due', 'sale_price', 'estimated_cost', 'unit_price', 'unit_cost'].includes(key)) {
+      if (['total', 'invoice_total', 'balance_due', 'sale_price', 'estimated_cost', 'unit_price', 'unit_cost'].includes(key)) {
         return '<span class="money-cell">' + escapeHtml(display) + '</span>';
       }
       return escapeHtml(display);
@@ -1340,8 +1457,22 @@ document.querySelectorAll('.nav-button').forEach(button => {
       ).join('') + '</div>';
     }
 
+    function isTechnicalColumn(column) {
+      return column === 'id' || column.endsWith('_id');
+    }
+
+    function visibleColumns(columns) {
+      return (columns || []).filter(column => !isTechnicalColumn(column));
+    }
+
+    function stripTechnicalFields(row) {
+      if (!row || typeof row !== 'object') return row;
+      return Object.fromEntries(Object.entries(row).filter(([key]) => !isTechnicalColumn(key)));
+    }
+
     function renderTable(rows, columns) {
       if (!Array.isArray(rows) || rows.length === 0) return '<div class="empty">No hay datos para mostrar.</div>';
+      columns = visibleColumns(columns);
       const primaryColumn = columns.find(column => ['status', 'active'].includes(column));
       const secondaryColumn = columns.find(column => ['customer_name', 'supplier_name', 'brand_name', 'product_name', 'module_name', 'username', 'plate_number'].includes(column));
       const dateFields = ['created_at', 'received_at', 'diagnosed_at', 'issue_date', 'purchase_date', 'issued_at', 'sale_at', 'event_at', 'day', 'end_date', 'start_date'];
@@ -1370,7 +1501,7 @@ document.querySelectorAll('.nav-button').forEach(button => {
         '<div class="customer-filters">' +
           '<label>Busqueda<input id="tableSearch" placeholder="Buscar en los datos visibles de la consulta"></label>' +
           optionalFilters +
-          '<label>Ordenar<select id="tableSortFilter"><option value="text-asc">' + escapeHtml(labelFor(textColumn)) + ' A-Z</option><option value="text-desc">' + escapeHtml(labelFor(textColumn)) + ' Z-A</option>' + (dateColumn ? '<option value="date-desc">Mas recientes</option><option value="date-asc">Mas antiguos</option>' : '') + '<option value="id-desc">ID mayor</option><option value="id-asc">ID menor</option></select></label>' +
+          '<label>Ordenar<select id="tableSortFilter"><option value="text-asc">' + escapeHtml(labelFor(textColumn)) + ' A-Z</option><option value="text-desc">' + escapeHtml(labelFor(textColumn)) + ' Z-A</option>' + (dateColumn ? '<option value="date-desc">Mas recientes</option><option value="date-asc">Mas antiguos</option>' : '') + '</select></label>' +
           '<button type="button" class="ghost" id="tableClearFilters">Limpiar</button>' +
         '</div>' +
         '<div class="filter-footer"><div class="filter-tags">' + (summaryTags || '<span class="filter-tag">Busqueda general</span>') + '</div><span id="tableCount" class="table-count">' + rows.length + ' registros</span></div>' +
@@ -1381,6 +1512,7 @@ document.querySelectorAll('.nav-button').forEach(button => {
 
     function renderCustomersTable(rows, columns) {
       if (!Array.isArray(rows) || rows.length === 0) return '<div class="empty">No hay clientes para mostrar.</div>';
+      columns = visibleColumns(columns);
       const customerTypes = Array.from(new Set(rows.map(row => row.customer_type).filter(Boolean))).sort();
       const typeOptions = customerTypes.map(type => '<option value="' + escapeHtml(type) + '">' + escapeHtml(formatValue('customer_type', type)) + '</option>').join('');
       const searchable = row => [
@@ -1404,6 +1536,99 @@ document.querySelectorAll('.nav-button').forEach(button => {
 
 
 
+    function renderVehicleCatalog(rows) {
+      const data = Array.isArray(rows) ? rows : [];
+      const transmissions = ['Manual', 'Automatica', 'Manual / Automatica', 'CVT', 'Manual / CVT', 'Automatica electrica'];
+      const tableRows = data.map(row => '<tr data-search="' + escapeHtml([row.brand_name, row.model_name, row.transmission_type, formatValue('active', row.active)].join(' ').toLowerCase()) + '">' +
+        '<td>' + escapeHtml(row.brand_name || '') + '</td>' +
+        '<td>' + escapeHtml(row.model_name || '') + '</td>' +
+        '<td>' + escapeHtml(row.transmission_type || '') + '</td>' +
+        '<td>' + formatValue('active', row.active) + '</td>' +
+      '</tr>').join('');
+
+      return '<div class="report-card">' +
+        '<div class="form-grid">' +
+          '<label>Nueva marca<input id="newVehicleBrandName"></label>' +
+          '<label>Marca para modelo<select id="newVehicleModelBrand"><option value="">Cargando marcas...</option></select></label>' +
+          '<label>Nuevo modelo<input id="newVehicleModelName"></label>' +
+          '<label>Transmision<select id="newVehicleModelTransmission">' + transmissions.map(item => '<option value="' + escapeHtml(item) + '">' + escapeHtml(item) + '</option>').join('') + '</select></label>' +
+        '</div>' +
+        '<div class="form-actions"><button type="button" class="action" id="createVehicleBrandButton">Agregar marca</button><button type="button" class="action" id="createVehicleModelButton">Agregar modelo</button><button type="button" class="ghost" id="reloadVehicleCatalogButton">Actualizar catalogo</button></div>' +
+        '<div id="vehicleCatalogStatus" class="alert">Puedes registrar marcas nuevas y luego asociarles modelos con su transmision.</div>' +
+        '<div class="customer-filters"><label>Busqueda<input id="vehicleCatalogSearch" placeholder="Buscar marca, modelo o transmision"></label></div>' +
+        '<div class="filter-footer"><div class="filter-tags"><span class="filter-tag">Catalogo comercial de vehiculos</span></div><span id="vehicleCatalogCount" class="table-count">' + data.length + ' registros</span></div>' +
+        '<div class="table-wrap"><table id="dataTable"><thead><tr><th>Marca</th><th>Modelo</th><th>Transmision</th><th>Estado</th></tr></thead><tbody>' + tableRows + '</tbody></table></div>' +
+      '</div>';
+    }
+
+    async function loadVehicleCatalogBrands() {
+      const select = document.getElementById('newVehicleModelBrand');
+      if (!select) return;
+      try {
+        const lookups = await request('/api/lookups');
+        select.innerHTML = '<option value="">Selecciona marca</option>' + (lookups.brands || []).map(brand => '<option value="' + escapeHtml(brand.id) + '">' + escapeHtml(brand.name) + '</option>').join('');
+      } catch (error) {
+        select.innerHTML = '<option value="">No disponible</option>';
+      }
+    }
+
+    async function createVehicleBrand() {
+      const status = document.getElementById('vehicleCatalogStatus');
+      const name = document.getElementById('newVehicleBrandName')?.value.trim();
+      if (!name) {
+        if (status) status.textContent = 'Escribe el nombre de la marca.';
+        return;
+      }
+      try {
+        await request('/api/vehicle-brands', {
+          method: 'POST',
+          body: JSON.stringify({ name })
+        });
+        if (status) status.textContent = 'Marca agregada correctamente.';
+        await loadView('vehicle-catalog');
+      } catch (error) {
+        if (status) status.textContent = error.message;
+      }
+    }
+
+    async function createVehicleModel() {
+      const status = document.getElementById('vehicleCatalogStatus');
+      const brandId = document.getElementById('newVehicleModelBrand')?.value;
+      const name = document.getElementById('newVehicleModelName')?.value.trim();
+      const transmissionType = document.getElementById('newVehicleModelTransmission')?.value;
+      if (!brandId || !name) {
+        if (status) status.textContent = 'Selecciona una marca y escribe el modelo.';
+        return;
+      }
+      try {
+        await request('/api/vehicle-models', {
+          method: 'POST',
+          body: JSON.stringify({ brandId, name, transmissionType })
+        });
+        if (status) status.textContent = 'Modelo agregado correctamente.';
+        await loadView('vehicle-catalog');
+      } catch (error) {
+        if (status) status.textContent = error.message;
+      }
+    }
+
+    function bindVehicleCatalogSearch() {
+      const input = document.getElementById('vehicleCatalogSearch');
+      const rows = Array.from(document.querySelectorAll('#dataTable tbody tr'));
+      const count = document.getElementById('vehicleCatalogCount');
+      if (!input) return;
+      input.addEventListener('input', () => {
+        const value = input.value.trim().toLowerCase();
+        let visible = 0;
+        rows.forEach(row => {
+          const show = !value || row.dataset.search.includes(value);
+          row.style.display = show ? '' : 'none';
+          if (show) visible += 1;
+        });
+        if (count) count.textContent = visible + ' registros';
+      });
+    }
+
     function renderUsersAdmin(users) {
       const rows = Array.isArray(users) ? users : [];
       return '<div class="report-card">' +
@@ -1415,9 +1640,8 @@ document.querySelectorAll('.nav-button').forEach(button => {
         '</div>' +
         '<div class="form-actions"><button type="button" class="action" id="createUserButton">Crear usuario</button><button type="button" class="ghost" id="reloadUsersButton">Actualizar lista</button></div>' +
         '<div id="userAdminStatus" class="alert">Solo el administrador puede crear usuarios, cambiar contrasenas o activar/desactivar cuentas.</div>' +
-        '<div class="table-wrap"><table id="dataTable"><thead><tr><th>ID</th><th>Usuario</th><th>Correo</th><th>Roles</th><th>Activo</th><th>Ultimo acceso</th><th>Acciones</th></tr></thead><tbody>' +
+        '<div class="table-wrap"><table id="dataTable"><thead><tr><th>Usuario</th><th>Correo</th><th>Roles</th><th>Activo</th><th>Ultimo acceso</th><th>Acciones</th></tr></thead><tbody>' +
           rows.map(user => '<tr>' +
-            '<td>' + escapeHtml(user.id) + '</td>' +
             '<td>' + escapeHtml(user.username || '') + '</td>' +
             '<td>' + escapeHtml(user.email || '') + '</td>' +
             '<td>' + escapeHtml(user.roles || '') + '</td>' +
@@ -1479,7 +1703,7 @@ document.querySelectorAll('.nav-button').forEach(button => {
     }
 
     async function resetAdminPassword(id) {
-      const password = prompt('Nueva contrasena para el usuario ID ' + id + ':');
+      const password = prompt('Nueva contrasena para el usuario seleccionado:');
       if (!password) return;
 
       const status = document.getElementById('userAdminStatus');
@@ -1820,6 +2044,7 @@ document.querySelectorAll('.nav-button').forEach(button => {
 
     function reportTableForPrint(rows, columns) {
       if (!Array.isArray(rows) || rows.length === 0) return '<p class="empty-print">No hay datos para mostrar.</p>';
+      columns = visibleColumns(columns);
       return '<table><thead><tr>' + columns.map(c => '<th>' + escapeHtml(labelFor(c)) + '</th>').join('') +
         '</tr></thead><tbody>' + rows.map(row => '<tr>' + columns.map(c => '<td>' + escapeHtml(formatValue(c, row[c])) + '</td>').join('') + '</tr>').join('') +
         '</tbody></table>';
@@ -1878,7 +2103,7 @@ document.querySelectorAll('.nav-button').forEach(button => {
         ];
         bodyHtml = sections.map(([sectionTitle, rows, cols]) => '<div class="section"><h3>' + escapeHtml(sectionTitle) + '</h3>' + reportTableForPrint(rows, cols) + '</div>').join('');
       } else if (type === 'settings') {
-        bodyHtml = reportTableForPrint(data ? [data] : [], ['id', 'workshop_name', 'legal_identification', 'phone', 'email', 'logo_url', 'tax_rate', 'currency', 'warranty_days']);
+        bodyHtml = reportTableForPrint(data ? [data] : [], ['workshop_name', 'legal_identification', 'phone', 'email', 'logo_url', 'tax_rate', 'currency', 'warranty_days']);
       } else {
         const rowsToPrint = Array.isArray(filteredData) ? filteredData : data;
         if (Array.isArray(filteredData)) {
@@ -2032,10 +2257,11 @@ document.querySelectorAll('.nav-button').forEach(button => {
       syncProductPrice();
       syncPaymentAmount();
       updateSummary();
+      if (name === 'reception') initGuidedReceptionFlow();
     }
 
     function debugJson(data) {
-      return '<details class="debug"><summary>Ver JSON tecnico</summary><pre>' + JSON.stringify(data, null, 2) + '</pre></details>';
+      return '';
     }
 
     async function loadView(name) {
@@ -2058,13 +2284,15 @@ document.querySelectorAll('.nav-button').forEach(button => {
             ? renderCharts(data)
             : config.type === 'settings'
               ? renderSettings(data)
+              : config.type === 'vehicleCatalog'
+                ? renderVehicleCatalog(data)
               : config.type === 'users'
                 ? renderUsersAdmin(data)
                 : name === 'customers'
                 ? renderCustomersTable(data, config.columns)
                 : renderTable(data, config.columns);
         currentReport = { title: config.title, subtitle: config.subtitle, data, columns: config.columns, type: config.type || 'table' };
-        content.innerHTML = renderToolbar(config.title, config.subtitle, printAction) + body + debugJson(data);
+        content.innerHTML = renderToolbar(config.title, config.subtitle, printAction) + body;
         if (name === 'customers') bindCustomerFilters();
         else bindTableSearch();
         if (config.type === 'users') loadUserRoles();
@@ -2072,6 +2300,136 @@ document.querySelectorAll('.nav-button').forEach(button => {
         currentReport = null;
         content.innerHTML = renderToolbar(config.title, config.subtitle) + '<div class="alert error">' + error.message + '</div>';
       }
+    }
+
+
+    function processPanelHtml() {
+      const number = currentProcessNumber ? escapeHtml(currentProcessNumber) : '';
+      return '<div class="flow-step active process-tracker">' +
+        '<div class="flow-step-header"><div><strong>Seguimiento del proceso</strong><small>Usa el consecutivo para continuar si sales por error.</small></div></div>' +
+        '<div class="form-grid">' +
+        '<label>Consecutivo<input id="processSearchInput" value="' + number + '"></label>' +
+        '<label>Estado<input id="processStatusInput" value="' + (number ? 'Proceso cargado' : 'Sin consecutivo activo') + '" readonly></label>' +
+        '</div>' +
+        '<div class="form-actions">' +
+        '<button type="button" class="secondary" id="loadProcessButton">Buscar y continuar</button>' +
+        '<button type="button" class="secondary" id="clearProcessButton">Nuevo proceso</button>' +
+        '</div>' +
+        '<div class="status-message" id="processSummary">' + (number ? 'Proceso activo: ' + number : 'Cuando guardes la recepcion se generara el consecutivo.') + '</div>' +
+        '</div>';
+    }
+
+    function updateProcessPanel(process) {
+      if (!process || !process.process_number) return;
+      currentProcessNumber = process.process_number;
+      sessionStorage.setItem('centroMotorProcessNumber', currentProcessNumber);
+      setValue('processSearchInput', currentProcessNumber);
+      setValue('processStatusInput', process.status === 'completed' ? 'Finalizado' : 'En proceso');
+      const summary = document.getElementById('processSummary');
+      if (summary) {
+        summary.textContent = process.process_number + ' - ' + (process.last_message || 'Proceso actualizado.');
+      }
+    }
+
+    async function syncOperationalProcess(payload) {
+      const body = { ...payload, processNumber: currentProcessNumber || null };
+      const process = await request('/api/processes/sync', {
+        method: 'POST',
+        body: JSON.stringify(body)
+      });
+      updateProcessPanel(process);
+      return process;
+    }
+
+    async function safeSyncOperationalProcess(payload) {
+      try {
+        return await syncOperationalProcess(payload);
+      } catch (error) {
+        console.error('No se pudo actualizar el consecutivo del proceso:', error);
+        showStatus('La operacion se guardo, pero no se pudo actualizar el consecutivo: ' + error.message, 'error');
+        return null;
+      }
+    }
+
+    async function loadProcessByNumber() {
+      const number = String(document.getElementById('processSearchInput')?.value || '').trim().toUpperCase();
+      if (!number) {
+        showStatus('Ingresa el consecutivo del proceso.', 'error');
+        return;
+      }
+
+      const process = await request('/api/processes/' + encodeURIComponent(number));
+      updateProcessPanel(process);
+      continueOperationalProcess(process);
+    }
+
+    function clearOperationalProcess() {
+      currentProcessNumber = '';
+      sessionStorage.removeItem('centroMotorProcessNumber');
+      setValue('processSearchInput', '');
+      setValue('processStatusInput', 'Nuevo proceso');
+      const summary = document.getElementById('processSummary');
+      if (summary) summary.textContent = 'Listo. Puedes iniciar un proceso nuevo.';
+      showStatus('Proceso limpiado. Puedes seleccionar otro cliente o iniciar uno nuevo.');
+    }
+
+    function continueOperationalProcess(process) {
+      if (!process) return;
+      const step = process.current_step;
+
+      if (step === 'reception') {
+        const reception = cache.receptions.find(item => Number(item.id) === Number(process.reception_id));
+        renderForm('diagnostic');
+        setValue('receptionId', process.reception_id || '');
+        setValue('vehicleId', process.vehicle_id || reception?.vehicle_id || '');
+        showStatus(process.last_message || 'Continua con el diagnostico.');
+        return;
+      }
+
+      if (step === 'diagnostic') {
+        const diagnostic = cache.diagnostics.find(item => Number(item.id) === Number(process.diagnostic_id));
+        if (diagnostic) {
+          goToQuoteFromDiagnostic(diagnostic);
+          updateProcessPanel(process);
+        } else {
+          renderForm('quote');
+          setValue('diagnosticId', process.diagnostic_id || '');
+          setValue('customerId', process.customer_id || '');
+          setValue('vehicleId', process.vehicle_id || '');
+          showStatus('No se encontro el detalle del diagnostico en memoria. Recarga datos o vuelve a buscar el consecutivo.', 'error');
+        }
+        return;
+      }
+
+      if (step === 'quote') {
+        renderForm('quote');
+        setValue('quoteToApproveId', process.quote_id || '');
+        showStatus(process.last_message || 'Aprobar cotizacion y crear orden.');
+        return;
+      }
+
+      if (step === 'work_order') {
+        renderForm('invoiceOrder');
+        setValue('workOrderId', process.work_order_id || '');
+        if (process.work_order_id && typeof loadInvoiceOrderIntoOperation === 'function') {
+          loadInvoiceOrderIntoOperation(process.work_order_id);
+        }
+        showStatus(process.last_message || 'Continua con la factura.');
+        return;
+      }
+
+      if (step === 'invoice') {
+        renderForm('payment');
+        setValue('invoiceId', process.invoice_id || '');
+        if (process.invoice_id && typeof loadPaymentInvoiceIntoOperation === 'function') {
+          loadPaymentInvoiceIntoOperation(process.invoice_id);
+        }
+        showStatus(process.last_message || 'Continua con el pago.');
+        return;
+      }
+
+      loadView('facturas');
+      showStatus(process.last_message || 'Proceso finalizado.');
     }
 
     function renderForm(name) {
@@ -2110,21 +2468,90 @@ document.querySelectorAll('.nav-button').forEach(button => {
       const fuelOptions = options(cache.lookups.fuelTypes, f => f.name);
 
       const forms = {
-        customer: '<div class="form-grid"><label>Cliente existente<select id="customerEditId"><option value="">Nuevo cliente</option>' + customerOptions + '</select></label><label>Tipo<select id="customerType"><option value="physical">Fisico</option><option value="legal">Juridico</option></select></label><label>Nombre<input id="fullName" value="Cliente Nuevo"></label><label>Identificacion<input id="identification" value="CLI-' + Date.now().toString().slice(-6) + '"></label><label>Telefono<input id="phone" value="8888-0000"></label><label>Correo<input id="email" value="cliente.nuevo@correo.test"></label><label>Direccion<input id="address" value="San Jose"></label><label>Estado<select id="customerActive"><option value="true">Activo</option><option value="false">Inactivo</option></select></label></div><div class="form-actions"><button type="button" class="ghost" id="loadCustomerButton">Cargar cliente</button><button type="button" class="ghost" id="newCustomerButton">Nuevo cliente</button><button type="button" class="action" data-submit="customer">Guardar cliente</button><button type="button" class="ghost" id="toggleCustomerButton">Desactivar / Activar</button><button type="button" class="ghost" data-view="customers">Ver clientes</button></div>',
-        vehicle: '<div class="form-grid"><label>Vehiculo existente<select id="vehicleEditId"><option value="">Nuevo vehiculo</option>' + vehicleOptions + '</select></label><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Placa<input id="plateNumber" value="CM-' + Date.now().toString().slice(-4) + '"></label><label>VIN<input id="vin" value="VINCM' + Date.now().toString().slice(-8) + '"></label><label>Marca<select id="brandId">' + brandOptions + '</select></label><label>Modelo<select id="modelId">' + modelOptions + '</select></label><label>Ano<input id="year" type="number" min="1950" value="2020"></label><label>Tipo<select id="vehicleTypeId">' + typeOptions + '</select></label><label>Combustible<select id="fuelTypeId">' + fuelOptions + '</select></label><label>Color<input id="color" value="Gris"></label><label>Kilometraje<input id="mileage" type="number" min="0" value="50000"></label></div><div class="form-actions"><button type="button" class="ghost" id="loadVehicleButton">Cargar vehiculo</button><button type="button" class="ghost" id="newVehicleButton">Nuevo vehiculo</button><button type="button" class="action" data-submit="vehicle">Guardar vehiculo</button><button type="button" class="ghost" id="deleteVehicleButton">Eliminar vehiculo</button><button type="button" class="ghost" data-view="vehicles">Ver vehiculos</button></div>',
-        reception: '<div class="form-grid"><label>Recepcion existente<select id="receptionEditId"><option value="">Nueva recepcion</option>' + receptionOptions + '</select></label><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Vehiculo<select id="vehicleId">' + vehicleOptions + '</select></label><label>Kilometraje actual<input id="currentMileage" type="number" min="0" value="50500"></label><label>Nivel combustible<input id="fuelLevel" value="Medio"></label></div><label>Motivo visita<textarea id="visitReason">Revision general</textarea></label><label>Problema indicado<textarea id="customerProblem">Ruido al frenar</textarea></label><label>Danos visibles<textarea id="visibleDamage">Sin danos visibles reportados</textarea></label><label>Observaciones<textarea id="observations">Recepcion creada desde app de prueba</textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadReceptionButton">Cargar recepcion</button><button type="button" class="ghost" id="newReceptionButton">Nueva recepcion</button><button type="button" class="action" data-submit="reception">Guardar recepcion</button><button type="button" class="ghost" id="deleteReceptionButton">Eliminar recepcion</button><button type="button" class="ghost" data-view="receptions">Ver recepciones</button></div>',
-        diagnostic: '<div class="form-grid"><label>Diagnostico existente<select id="diagnosticEditId"><option value="">Nuevo diagnostico</option>' + diagnosticOptions + '</select></label><label>Recepcion<select id="receptionId">' + receptionOptions + '</select></label><label>Vehiculo<select id="vehicleId">' + vehicleOptions + '</select></label><label>Estado<select id="diagnosticStatus"><option value="pending">Pendiente</option><option value="approved">Aprobado</option><option value="rejected">Rechazado</option></select></label><label>Horas estimadas<input id="laborEstimatedHours" type="number" min="0" step="0.25" value="3"></label><label>Costo estimado<input id="estimatedCost" type="number" min="0" step="100" value="45000"></label></div><label>Problemas encontrados<textarea id="problemsFound">Desgaste en frenos delanteros y vibracion al detenerse</textarea></label><label>Pruebas realizadas<textarea id="testsPerformed">Prueba de ruta, inspeccion visual y medicion de pastillas</textarea></label><label>Causas posibles<textarea id="possibleCauses">Pastillas desgastadas y discos cristalizados</textarea></label><label>Recomendaciones<textarea id="recommendations">Cambio de pastillas, rectificacion de discos y prueba final</textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadDiagnosticButton">Cargar diagnostico</button><button type="button" class="ghost" id="newDiagnosticButton">Nuevo diagnostico</button><button type="button" class="action" data-submit="diagnostic">Guardar diagnostico</button><button type="button" class="ghost" id="deleteDiagnosticButton">Eliminar diagnostico</button><button type="button" class="ghost" data-view="diagnostics">Ver diagnosticos</button></div>',
-        quote: '<div class="form-grid"><label>Cotizacion existente<select id="quoteEditId"><option value="">Nueva cotizacion</option>' + quoteOptions + '</select></label><label>Diagnostico<select id="diagnosticId">' + diagnosticOptions + '</select></label><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Vehiculo<select id="vehicleId">' + vehicleOptions + '</select></label><label>Tipo item<select id="itemType"><option value="labor">Mano de obra</option><option value="service">Servicio</option><option value="product">Producto</option></select></label><label>Descripcion<input id="description" value="Reparacion segun diagnostico"></label><label>Cantidad<input id="quantity" type="number" min="1" step="1" value="1"></label><label>Precio unitario<input id="unitPrice" type="number" min="0" step="100" value="45000"></label><label>Cotizacion para aprobar<select id="quoteToApproveId">' + quoteOptions + '</select></label></div><label>Observaciones<textarea id="observations">Cotizacion generada desde diagnostico tecnico</textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadQuoteButton">Cargar cotizacion</button><button type="button" class="ghost" id="newQuoteButton">Nueva cotizacion</button><button type="button" class="action" data-submit="quote">Guardar cotizacion</button><button type="button" class="ghost" id="deleteQuoteButton">Eliminar cotizacion</button><button type="button" class="ghost" data-submit="approveQuote">Aprobar cotizacion seleccionada</button><button type="button" class="ghost" data-view="quotes">Ver cotizaciones</button></div>',
-        workOrder: '<div class="form-grid"><label>Orden existente<select id="workOrderEditId"><option value="">Nueva orden</option>' + workOrderOptions + '</select></label><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Vehiculo<select id="vehicleId">' + vehicleOptions + '</select></label><label>Recepcion<select id="receptionId"><option value="">Sin recepcion</option>' + receptionOptions + '</select></label><label>Prioridad<select id="priority"><option value="normal">Normal</option><option value="high">Alta</option><option value="urgent">Urgente</option><option value="low">Baja</option></select></label><label>Estado<input id="workOrderStatus" readonly value="Nueva orden"></label></div><label>Observaciones<textarea id="observations">Orden creada desde app de prueba</textarea></label><label>Resumen de orden<textarea id="workOrderPreview" readonly>Selecciona cliente, vehiculo o recepcion para preparar la orden.</textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadWorkOrderButton">Cargar orden</button><button type="button" class="ghost" id="loadReceptionForWorkOrderButton">Cargar recepcion</button><button type="button" class="ghost" id="newWorkOrderButton">Nueva orden</button><button type="button" class="action" data-submit="workOrder">Guardar orden</button><button type="button" class="ghost" id="deleteWorkOrderButton">Eliminar orden</button><button type="button" class="ghost" data-view="work-orders">Ver ordenes</button></div>',
-        invoiceOrder: '<div class="form-grid"><label>Orden aprobada/en proceso<select id="workOrderId">' + workOrderOptions + '</select></label><label>Factura existente<select id="invoiceOrderInvoiceId"><option value="">Sin factura cargada</option>' + invoiceOrderInvoiceOptions + '</select></label><label>Cliente<input id="invoiceCustomer" readonly value="Selecciona una orden"></label><label>Vehiculo<input id="invoiceVehicle" readonly value="Selecciona una orden"></label><label>Estado<input id="invoiceOrderStatus" readonly value="Pendiente de cargar"></label><label>Total estimado<input id="invoiceEstimatedTotal" readonly value="Se calculara al facturar"></label></div><label>Resumen de facturacion<textarea id="invoicePreview" readonly>Selecciona una orden y presiona Cargar orden para revisar la informacion antes de generar la factura.</textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadInvoiceOrderButton">Cargar orden</button><button type="button" class="ghost" id="loadExistingInvoiceButton">Cargar factura</button><button type="button" class="ghost" id="resetInvoiceOrderButton">Limpiar</button><button type="button" class="action" data-submit="invoiceOrder">Generar factura de orden</button><button type="button" class="ghost" id="voidInvoiceButton">Anular factura</button><button type="button" class="ghost" data-view="invoices">Ver facturas</button></div>',
-        sale: '<div class="form-grid"><label>Venta existente<select id="saleInvoiceId"><option value="">Nueva venta</option>' + saleInvoiceOptions + '</select></label><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Producto<select id="productId">' + productOptions + '</select></label><label>Cantidad<input id="quantity" type="number" value="1" min="1" step="1"></label><label>Precio unitario<input id="unitPrice" type="number" min="0" step="100" value="' + (cache.products[0]?.sale_price || 5000) + '"></label><label>Forma de pago<select id="paymentMethod"><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="transfer">Transferencia</option><option value="sinpe">Sinpe Movil</option></select></label><label>Stock disponible<input id="saleStockAvailable" readonly value="Carga un producto"></label><label>Subtotal<input id="saleSubtotal" readonly value="0"></label><label>Impuesto<input id="saleTax" readonly value="0"></label><label>Total<input id="saleTotal" readonly value="0"></label></div><label>Resumen de venta<textarea id="salePreview" readonly>Selecciona un producto y presiona Cargar producto para revisar stock y total antes de registrar.</textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadSaleProductButton">Cargar producto</button><button type="button" class="ghost" id="loadExistingSaleButton">Cargar venta</button><button type="button" class="ghost" id="resetSaleButton">Limpiar</button><button type="button" class="action" data-submit="sale">Registrar venta y factura</button><button type="button" class="ghost" id="voidSaleButton">Anular venta</button><button type="button" class="ghost" data-view="invoices">Ver facturas</button></div>',
-        purchase: '<div class="form-grid"><label>Compra existente<select id="purchaseEditId"><option value="">Nueva compra</option>' + purchaseOptions + '</select></label><label>Proveedor<select id="supplierId">' + supplierOptions + '</select></label><label>Factura proveedor<input id="supplierInvoiceNumber" value="COMP-' + Date.now().toString().slice(-6) + '"></label><label>Producto<select id="productId">' + productAllOptions + '</select></label><label>Cantidad<input id="quantity" type="number" min="1" step="1" value="3"></label><label>Costo unitario<input id="unitCost" type="number" min="0" step="100" value="2500"></label><label>Forma de pago<select id="paymentMethod"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="credit">Credito</option></select></label><label>Stock actual<input id="purchaseCurrentStock" readonly value="Carga un producto"></label><label>Subtotal<input id="purchaseSubtotal" readonly value="0"></label><label>Impuesto<input id="purchaseTax" readonly value="0"></label><label>Total<input id="purchaseTotal" readonly value="0"></label></div><label>Resumen de compra<textarea id="purchasePreview" readonly>Selecciona proveedor y producto para revisar la compra antes de registrarla.</textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadPurchaseProductButton">Cargar producto</button><button type="button" class="ghost" id="loadExistingPurchaseButton">Cargar compra</button><button type="button" class="ghost" id="resetPurchaseButton">Limpiar</button><button type="button" class="action" data-submit="purchase">Registrar compra y aumentar stock</button><button type="button" class="ghost" id="voidPurchaseButton">Anular compra</button><button type="button" class="ghost" data-view="products">Ver inventario</button></div>',
-        warranty: '<div class="form-grid"><label>Garantia existente<select id="warrantyEditId"><option value="">Nueva garantia</option>' + warrantyOptions + '</select></label><label>Orden<select id="workOrderId"><option value="">Sin orden</option>' + workOrderOptions + '</select></label><label>Venta<select id="warrantySaleId"><option value="">Sin venta</option>' + saleInvoiceOptions + '</select></label><label>Producto<select id="productId">' + productAllOptions + '</select></label><label>Fecha fin<input id="endDate" type="date" value="' + new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10) + '"></label></div><label>Condiciones<textarea id="conditions">Garantia valida por defecto de fabricacion o trabajo realizado, no cubre mal uso.</textarea></label><label>Observaciones<textarea id="observations">Garantia registrada desde app web</textarea></label><label>Resumen de garantia<textarea id="warrantyPreview" readonly>Selecciona orden, venta o producto para preparar la garantia.</textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadWarrantyButton">Cargar garantia</button><button type="button" class="ghost" id="newWarrantyButton">Nueva garantia</button><button type="button" class="action" data-submit="warranty">Guardar garantia</button><button type="button" class="ghost" id="deleteWarrantyButton">Eliminar garantia</button><button type="button" class="ghost" data-view="warranties">Ver garantias</button></div>',
-        payment: '<div class="form-grid"><label>Factura pendiente<select id="invoiceId">' + invoiceOptions + '</select></label><label>Cliente<input id="paymentCustomer" readonly value="Selecciona una factura"></label><label>Total factura<input id="paymentInvoiceTotal" readonly value="0"></label><label>Saldo actual<input id="paymentCurrentBalance" readonly value="0"></label><label>Monto<input id="amount" type="number" min="1" step="100" value="1000"></label><label>Saldo despues del pago<input id="paymentNewBalance" readonly value="0"></label><label>Forma de pago<select id="paymentMethod"><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="transfer">Transferencia</option><option value="sinpe">Sinpe Movil</option></select></label><label>Referencia<input id="referenceNumber" value="PAGO-WEB"></label></div><label>Resumen de pago<textarea id="paymentPreview" readonly>Selecciona una factura y presiona Cargar factura para revisar el saldo antes de registrar el pago.</textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadPaymentInvoiceButton">Cargar factura</button><button type="button" class="ghost" id="resetPaymentButton">Limpiar</button><button type="button" class="action" data-submit="payment">Registrar pago</button><button type="button" class="ghost" data-view="invoices">Ver facturas</button></div>'
+        customer: '<div class="form-grid"><label>Cliente existente<select id="customerEditId"><option value="">Nuevo cliente</option>' + customerOptions + '</select></label><label>Tipo<select id="customerType"><option value="physical">Fisico</option><option value="legal">Juridico</option></select></label><label>Nombre<input id="fullName"></label><label>Identificacion<input id="identification"></label><label>Telefono<input id="phone"></label><label>Correo<input id="email"></label><label>Direccion<input id="address"></label><label>Estado<select id="customerActive"><option value="true">Activo</option><option value="false">Inactivo</option></select></label></div><div class="form-actions"><button type="button" class="ghost" id="loadCustomerButton">Cargar cliente</button><button type="button" class="ghost" id="newCustomerButton">Nuevo cliente</button><button type="button" class="action" data-submit="customer">Guardar cliente</button><button type="button" class="ghost" id="toggleCustomerButton">Desactivar / Activar</button><button type="button" class="ghost" data-view="customers">Ver clientes</button></div>',
+        vehicle: '<div class="form-grid"><label>Vehiculo existente<select id="vehicleEditId"><option value="">Nuevo vehiculo</option>' + vehicleOptions + '</select></label><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Placa<input id="plateNumber"></label><label>VIN<input id="vin"></label><label>Marca<select id="brandId">' + brandOptions + '</select></label><label>Modelo<select id="modelId">' + modelOptions + '</select></label><label>Ano<input id="year" type="number" min="1950"></label><label>Tipo<select id="vehicleTypeId">' + typeOptions + '</select></label><label>Combustible<select id="fuelTypeId">' + fuelOptions + '</select></label><label>Color<input id="color"></label><label>Kilometraje<input id="mileage" type="number" min="0"></label></div><div class="form-actions"><button type="button" class="ghost" id="loadVehicleButton">Cargar vehiculo</button><button type="button" class="ghost" id="newVehicleButton">Nuevo vehiculo</button><button type="button" class="action" data-submit="vehicle">Guardar vehiculo</button><button type="button" class="ghost" id="deleteVehicleButton">Eliminar vehiculo</button><button type="button" class="ghost" data-view="vehicles">Ver vehiculos</button></div>',
+        reception: '<div class="flow-panel" id="guidedReceptionFlow">' +
+          '<div class="flow-step active" data-flow-step="1">' +
+            '<div class="flow-step-header"><div><h3>Paso 1. Cliente</h3><p>Pregunta inicial: el cliente ya existe o debe registrarse ahora?</p></div><span class="flow-badge">1</span></div>' +
+            '<p class="flow-question">El cliente ya existe?</p>' +
+            '<div class="form-grid">' +
+              '<label>Buscar/cargar cliente existente<select id="customerId"><option value="">Selecciona un cliente existente</option>' + customerOptions + '</select></label>' +
+              '<label>Tipo de cliente<select id="guidedCustomerType"><option value="physical">Fisico</option><option value="legal">Juridico</option></select></label>' +
+              '<label>Nombre completo<input id="guidedCustomerName"></label>' +
+              '<label>Identificacion 9 digitos<input id="guidedCustomerIdentification" inputmode="numeric" maxlength="9"></label>' +
+              '<label>Telefono<input id="guidedCustomerPhone"></label>' +
+              '<label>Correo<input id="guidedCustomerEmail"></label>' +
+              '<label>Direccion<input id="guidedCustomerAddress"></label>' +
+            '</div>' +
+            '<div class="form-actions">' +
+              '<button type="button" class="ghost" id="guidedLoadCustomerButton">Usar cliente seleccionado</button>' +
+              '<button type="button" class="ghost" id="guidedClearCustomerButton">Limpiar cliente / elegir otro</button>' +
+              '<button type="button" class="action" id="guidedCreateCustomerButton">Crear cliente y continuar</button>' +
+            '</div>' +
+            '<div class="flow-inline-status" id="guidedCustomerStatus">Selecciona un cliente existente o registra uno nuevo sin salir de la recepcion.</div>' +
+          '</div>' +
+          '<div class="flow-step" data-flow-step="2">' +
+            '<div class="flow-step-header"><div><h3>Paso 2. Vehiculo</h3><p>Pregunta clave: este cliente ya tiene el vehiculo o se debe registrar uno nuevo?</p></div><span class="flow-badge">2</span></div>' +
+            '<p class="flow-question">El vehiculo ya existe para este cliente?</p>' +
+            '<div class="form-grid">' +
+              '<label>Vehiculo del cliente<select id="vehicleId"><option value="">Primero selecciona un cliente</option></select></label>' +
+              '<label>Placa<input id="guidedPlateNumber"></label>' +
+              '<label>VIN<input id="guidedVin"></label>' +
+              '<label>Marca<select id="guidedBrandId">' + brandOptions + '</select></label>' +
+              '<label>Modelo<select id="guidedModelId">' + modelOptions + '</select></label>' +
+              '<label>Ano<input id="guidedYear" type="number" min="1950"></label>' +
+              '<label>Tipo<select id="guidedVehicleTypeId">' + typeOptions + '</select></label>' +
+              '<label>Combustible<select id="guidedFuelTypeId">' + fuelOptions + '</select></label>' +
+              '<label>Color<input id="guidedColor"></label>' +
+              '<label>Kilometraje<input id="guidedMileage" type="number" min="0"></label>' +
+            '</div>' +
+            '<div class="form-actions">' +
+              '<button type="button" class="ghost" id="guidedLoadVehicleButton">Usar vehiculo seleccionado</button>' +
+              '<button type="button" class="ghost" id="guidedPrepareNewVehicleButton">Nuevo vehiculo para este cliente</button>' +
+              '<button type="button" class="ghost" id="guidedClearVehicleButton">Limpiar vehiculo / elegir otro</button>' +
+              '<button type="button" class="action" id="guidedCreateVehicleButton">Crear vehiculo y continuar</button>' +
+            '</div>' +
+            '<div class="flow-inline-status" id="guidedVehicleStatus">Al seleccionar un cliente, aqui se muestran solo sus vehiculos registrados.</div>' +
+          '</div>' +
+          '<div class="flow-step" data-flow-step="3">' +
+            '<div class="flow-step-header"><div><h3>Paso 3. Recepcion</h3><p>Registra el ingreso del vehiculo y define el siguiente paso operativo.</p></div><span class="flow-badge">3</span></div>' +
+            '<div class="form-grid">' +
+              '<label>Recepciones abiertas de este cliente/vehiculo<select id="receptionEditId"><option value="">Nueva recepcion</option></select></label>' +
+              '<label>Kilometraje actual<input id="currentMileage" type="number" min="0"></label>' +
+              '<label>Nivel combustible<select id="fuelLevel"><option value="Reserva">Reserva</option><option value="1/4">1/4</option><option value="Medio">Medio</option><option value="3/4">3/4</option><option value="Lleno">Lleno</option></select></label>' +
+              '<label>Siguiente paso<select id="receptionNextStep"><option value="diagnostic">Crear diagnostico despues de guardar</option><option value="workOrder">Crear orden de trabajo despues de guardar</option><option value="stay">Quedarse en recepcion</option><option value="list">Ver recepciones</option></select></label>' +
+              '<label>Estado de recepciones<input id="openReceptionStatus" readonly value="Selecciona un vehiculo para revisar recepciones abiertas"></label>' +
+            '</div>' +
+            '<label>Motivo visita<textarea id="visitReason"></textarea></label>' +
+            '<label>Problema indicado por el cliente<textarea id="customerProblem"></textarea></label>' +
+            '<label>Danos visibles o condicion de ingreso<textarea id="visibleDamage"></textarea></label>' +
+            '<label>Observaciones internas<textarea id="observations"></textarea></label>' +
+            '<div class="form-actions">' +
+              '<button type="button" class="ghost" id="loadReceptionButton">Cargar recepcion</button>' +
+              '<button type="button" class="ghost" id="newReceptionButton">Nueva recepcion</button>' +
+              '<button type="button" class="action" data-submit="reception">Guardar recepcion</button>' +
+              '<button type="button" class="action" id="saveReceptionDiagnosticButton">Guardar y diagnosticar</button>' +
+              '<button type="button" class="ghost" id="saveReceptionOrderButton">Guardar y crear orden</button>' +
+              '<button type="button" class="ghost" id="deleteReceptionButton">Eliminar recepcion</button>' +
+              '<button type="button" class="ghost" data-view="receptions">Ver recepciones</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>',
+        diagnostic: '<div class="form-grid"><label>Diagnostico existente<select id="diagnosticEditId"><option value="">Nuevo diagnostico</option>' + diagnosticOptions + '</select></label><label>Recepcion<select id="receptionId">' + receptionOptions + '</select></label><label>Vehiculo<select id="vehicleId">' + vehicleOptions + '</select></label><label>Estado<select id="diagnosticStatus"><option value="pending">Pendiente</option><option value="approved">Aprobado</option><option value="rejected">Rechazado</option></select></label><label>Horas estimadas<input id="laborEstimatedHours" type="number" min="0" step="0.25"></label><label>Costo estimado<input id="estimatedCost" type="number" min="0" step="100"></label></div><label>Problemas encontrados<textarea id="problemsFound"></textarea></label><label>Pruebas realizadas<textarea id="testsPerformed"></textarea></label><label>Causas posibles<textarea id="possibleCauses"></textarea></label><label>Recomendaciones<textarea id="recommendations"></textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadDiagnosticButton">Cargar diagnostico</button><button type="button" class="ghost" id="newDiagnosticButton">Nuevo diagnostico</button><button type="button" class="action" data-submit="diagnostic">Guardar diagnostico y cotizar</button><button type="button" class="ghost" id="deleteDiagnosticButton">Eliminar diagnostico</button><button type="button" class="ghost" data-view="diagnostics">Ver diagnosticos</button></div>',
+        quote: '<div class="form-grid"><label>Cotizacion existente<select id="quoteEditId"><option value="">Nueva cotizacion</option>' + quoteOptions + '</select></label><label>Diagnostico<select id="diagnosticId">' + diagnosticOptions + '</select></label><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Vehiculo<select id="vehicleId">' + vehicleOptions + '</select></label><label>Tipo item<select id="itemType"><option value="labor">Mano de obra</option><option value="service">Servicio</option><option value="product">Producto</option></select></label><label>Descripcion<input id="description" value="Reparacion segun diagnostico"></label><label>Cantidad<input id="quantity" type="number" min="1" step="1" value="1"></label><label>Precio unitario<input id="unitPrice" type="number" min="0" step="100"></label><label>Cotizacion para aprobar<select id="quoteToApproveId">' + quoteOptions + '</select></label></div><label>Observaciones<textarea id="observations"></textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadQuoteButton">Cargar cotizacion</button><button type="button" class="ghost" id="newQuoteButton">Nueva cotizacion</button><button type="button" class="action" data-submit="quote">Guardar cotizacion y preparar aprobacion</button><button type="button" class="ghost" id="deleteQuoteButton">Eliminar cotizacion</button><button type="button" class="action" data-submit="approveQuote">Aprobar cotizacion y crear orden</button><button type="button" class="ghost" data-view="quotes">Ver cotizaciones</button></div>',
+        workOrder: '<div class="form-grid"><label>Orden existente<select id="workOrderEditId"><option value="">Nueva orden</option>' + workOrderOptions + '</select></label><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Vehiculo<select id="vehicleId">' + vehicleOptions + '</select></label><label>Recepcion<select id="receptionId"><option value="">Sin recepcion</option>' + receptionOptions + '</select></label><label>Prioridad<select id="priority"><option value="normal">Normal</option><option value="high">Alta</option><option value="urgent">Urgente</option><option value="low">Baja</option></select></label><label>Estado<input id="workOrderStatus" readonly value="Nueva orden"></label></div><label>Observaciones<textarea id="observations"></textarea></label><label>Resumen de orden<textarea id="workOrderPreview" readonly></textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadWorkOrderButton">Cargar orden</button><button type="button" class="ghost" id="loadReceptionForWorkOrderButton">Cargar recepcion</button><button type="button" class="ghost" id="newWorkOrderButton">Nueva orden</button><button type="button" class="action" data-submit="workOrder">Guardar orden y facturar</button><button type="button" class="ghost" id="deleteWorkOrderButton">Eliminar orden</button><button type="button" class="ghost" data-view="work-orders">Ver ordenes</button></div>',
+        invoiceOrder: '<div class="form-grid"><label>Orden aprobada/en proceso<select id="workOrderId">' + workOrderOptions + '</select></label><label>Factura existente<select id="invoiceOrderInvoiceId"><option value="">Sin factura cargada</option>' + invoiceOrderInvoiceOptions + '</select></label><label>Cliente<input id="invoiceCustomer" readonly></label><label>Vehiculo<input id="invoiceVehicle" readonly></label><label>Estado actual<input id="invoiceOrderStatus" readonly></label><label>Total estimado<input id="invoiceEstimatedTotal" readonly></label><label>Forma de pago factura<select id="invoicePaymentMethod"><option value="">Pendiente de definir</option><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="transfer">Transferencia</option><option value="sinpe">Sinpe Movil</option></select></label><label>Estado factura<select id="invoiceEditableStatus"><option value="pending">Pendiente</option><option value="on_hold">En revision</option><option value="cancelled">Cancelada</option></select></label></div><label>Resumen de facturacion<textarea id="invoicePreview" readonly></textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadInvoiceOrderButton">Cargar orden</button><button type="button" class="ghost" id="loadExistingInvoiceButton">Buscar / cargar factura</button><button type="button" class="ghost" id="resetInvoiceOrderButton">Limpiar</button><button type="button" class="action" data-submit="invoiceOrder">Generar factura</button><button type="button" class="ghost" id="updateInvoiceButton">Modificar factura</button><button type="button" class="ghost" id="invoiceToPaymentButton">Registrar pago</button><button type="button" class="ghost" id="printInvoiceButton">Imprimir factura</button><button type="button" class="ghost" id="voidInvoiceButton">Eliminar / anular factura</button><button type="button" class="ghost" data-view="invoices">Ver facturas</button></div>',
+        sale: '<div class="form-grid"><label>Venta existente<select id="saleInvoiceId"><option value="">Nueva venta</option>' + saleInvoiceOptions + '</select></label><label>Cliente<select id="customerId">' + customerOptions + '</select></label><label>Producto<select id="productId">' + productOptions + '</select></label><label>Cantidad<input id="quantity" type="number" value="1" min="1" step="1"></label><label>Precio unitario<input id="unitPrice" type="number" min="0" step="100"></label><label>Forma de pago<select id="paymentMethod"><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="transfer">Transferencia</option><option value="sinpe">Sinpe Movil</option></select></label><label>Stock disponible<input id="saleStockAvailable" readonly value="Carga un producto"></label><label>Subtotal<input id="saleSubtotal" readonly value="0"></label><label>Impuesto<input id="saleTax" readonly value="0"></label><label>Total<input id="saleTotal" readonly value="0"></label></div><label>Resumen de venta<textarea id="salePreview" readonly></textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadSaleProductButton">Cargar producto</button><button type="button" class="ghost" id="loadExistingSaleButton">Cargar venta</button><button type="button" class="ghost" id="resetSaleButton">Limpiar</button><button type="button" class="action" data-submit="sale">Registrar venta y factura</button><button type="button" class="ghost" id="voidSaleButton">Anular venta</button><button type="button" class="ghost" data-view="invoices">Ver facturas</button></div>',
+        purchase: '<div class="form-grid"><label>Compra existente<select id="purchaseEditId"><option value="">Nueva compra</option>' + purchaseOptions + '</select></label><label>Proveedor<select id="supplierId">' + supplierOptions + '</select></label><label>Factura proveedor<input id="supplierInvoiceNumber"></label><label>Producto<select id="productId">' + productAllOptions + '</select></label><label>Cantidad<input id="quantity" type="number" min="1" step="1"></label><label>Costo unitario<input id="unitCost" type="number" min="0" step="100"></label><label>Forma de pago<select id="paymentMethod"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="credit">Credito</option></select></label><label>Stock actual<input id="purchaseCurrentStock" readonly value="Carga un producto"></label><label>Subtotal<input id="purchaseSubtotal" readonly value="0"></label><label>Impuesto<input id="purchaseTax" readonly value="0"></label><label>Total<input id="purchaseTotal" readonly value="0"></label></div><label>Resumen de compra<textarea id="purchasePreview" readonly></textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadPurchaseProductButton">Cargar producto</button><button type="button" class="ghost" id="loadExistingPurchaseButton">Cargar compra</button><button type="button" class="ghost" id="resetPurchaseButton">Limpiar</button><button type="button" class="action" data-submit="purchase">Registrar compra y aumentar stock</button><button type="button" class="ghost" id="voidPurchaseButton">Anular compra</button><button type="button" class="ghost" data-view="products">Ver inventario</button></div>',
+        warranty: '<div class="form-grid"><label>Garantia existente<select id="warrantyEditId"><option value="">Nueva garantia</option>' + warrantyOptions + '</select></label><label>Orden<select id="workOrderId"><option value="">Sin orden</option>' + workOrderOptions + '</select></label><label>Venta<select id="warrantySaleId"><option value="">Sin venta</option>' + saleInvoiceOptions + '</select></label><label>Producto<select id="productId">' + productAllOptions + '</select></label><label>Fecha fin<input id="endDate" type="date"></label></div><label>Condiciones<textarea id="conditions"></textarea></label><label>Observaciones<textarea id="observations"></textarea></label><label>Resumen de garantia<textarea id="warrantyPreview" readonly></textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadWarrantyButton">Cargar garantia</button><button type="button" class="ghost" id="newWarrantyButton">Nueva garantia</button><button type="button" class="action" data-submit="warranty">Guardar garantia</button><button type="button" class="ghost" id="deleteWarrantyButton">Eliminar garantia</button><button type="button" class="ghost" data-view="warranties">Ver garantias</button></div>',
+        payment: '<div class="form-grid"><label>Factura pendiente<select id="invoiceId">' + invoiceOptions + '</select></label><label>Cliente<input id="paymentCustomer" readonly value="Selecciona una factura"></label><label>Total factura<input id="paymentInvoiceTotal" readonly value="0"></label><label>Saldo actual<input id="paymentCurrentBalance" readonly value="0"></label><label>Monto<input id="amount" type="number" min="1" step="100"></label><label>Saldo despues del pago<input id="paymentNewBalance" readonly value="0"></label><label>Forma de pago<select id="paymentMethod"><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="transfer">Transferencia</option><option value="sinpe">Sinpe Movil</option></select></label><label>Referencia<input id="referenceNumber"></label></div><label>Resumen de pago<textarea id="paymentPreview" readonly></textarea></label><div class="form-actions"><button type="button" class="ghost" id="loadPaymentInvoiceButton">Cargar factura</button><button type="button" class="ghost" id="resetPaymentButton">Limpiar</button><button type="button" class="action" data-submit="payment">Registrar pago y finalizar</button><button type="button" class="ghost" data-view="invoices">Ver facturas</button></div>'
       };
 
+      const processFlowForms = ['reception', 'diagnostic', 'quote', 'workOrder', 'invoiceOrder', 'payment'];
+      const processPanel = processFlowForms.includes(name) ? processPanelHtml() : '';
+
       content.innerHTML = renderToolbar(title, subtitle, '<button type="button" class="ghost" data-print-form>Generar PDF</button>') +
-        '<div class="operation-card"><p class="section-title">Datos de la operacion</p>' + forms[name] +
+        '<div class="operation-card">' + processPanel + '<p class="section-title">Datos de la operacion</p>' + forms[name] +
         '<div id="formSummary" class="form-summary"></div><div id="formStatus" class="alert">Completa los datos y guarda la operacion.</div><p class="pdf-note">El PDF toma los datos visibles del formulario y el estado actual de la operacion.</p></div>';
       bindFormEnhancements(name);
     }
@@ -2150,7 +2577,7 @@ document.querySelectorAll('.nav-button').forEach(button => {
       const submit = document.querySelector('[data-submit="customer"]');
       if (submit) submit.textContent = 'Actualizar cliente';
 
-      showStatus('Editando cliente ID ' + id + '. Guarda para aplicar cambios.', '');
+      showStatus('Editando cliente. Guarda para aplicar cambios.', '');
     }
 
     async function toggleCustomerActive(id, active) {
@@ -2196,7 +2623,7 @@ document.querySelectorAll('.nav-button').forEach(button => {
       const submit = document.querySelector('[data-submit="customer"]');
       if (submit) submit.textContent = 'Actualizar cliente';
 
-      showStatus('Cliente cargado para modificar. ID ' + customer.id, '');
+      showStatus('Cliente cargado para modificar.', '');
     }
 
     function resetCustomerOperation() {
@@ -2245,14 +2672,17 @@ document.querySelectorAll('.nav-button').forEach(button => {
       try {
         showStatus(editingCustomerId ? 'Actualizando cliente...' : 'Guardando cliente...', '');
         const fullName = requireText('fullName', 'El nombre del cliente');
-        const identification = requireText('identification', 'La identificacion', 4);
+        const identification = requireCostaRicaIdentification('identification');
+        const phone = requirePhone('phone');
+        const email = requireEmail('email');
+        const address = requireText('address', 'La direccion', 5);
         const payload = {
           customerType: value('customerType'),
           fullName,
           identification,
-          phone: value('phone').trim() || null,
-          email: value('email').trim() || null,
-          address: value('address').trim() || null
+          phone,
+          email,
+          address
         };
 
         const saved = await request(editingCustomerId ? '/api/customers/' + editingCustomerId : '/api/customers', {
@@ -2263,12 +2693,12 @@ document.querySelectorAll('.nav-button').forEach(button => {
         await refreshCache();
 
         if (editingCustomerId) {
-          showStatus('Cliente actualizado correctamente. ID ' + saved.id, 'ok');
+          showStatus('Cliente actualizado correctamente.', 'ok');
           editingCustomerId = null;
           const submit = document.querySelector('[data-submit="customer"]');
           if (submit) submit.textContent = 'Guardar cliente';
         } else {
-          showStatus('Cliente creado correctamente. ID ' + saved.id, 'ok');
+          showStatus('Cliente creado correctamente.', 'ok');
         }
       } catch (error) { showStatus(error.message, 'error'); }
     }
@@ -2303,7 +2733,7 @@ document.querySelectorAll('.nav-button').forEach(button => {
       const submit = document.querySelector('[data-submit="vehicle"]');
       if (submit) submit.textContent = 'Actualizar vehiculo';
 
-      showStatus('Editando vehiculo ID ' + vehicle.id + '. Guarda para aplicar cambios.', '');
+      showStatus('Editando vehiculo. Guarda para aplicar cambios.', '');
     }
 
     function resetVehicleOperation() {
@@ -2340,19 +2770,26 @@ document.querySelectorAll('.nav-button').forEach(button => {
         showStatus(editingVehicleId ? 'Actualizando vehiculo...' : 'Guardando vehiculo...', '');
         const customerId = requireSelectedId('customerId', 'un cliente');
         const plateNumber = requireText('plateNumber', 'La placa');
+        const brandId = requireSelectedId('brandId', 'una marca');
+        const modelId = requireSelectedId('modelId', 'un modelo');
+        const year = requireNumber('year', 'El ano', { integer: true, min: 1950, max: new Date().getFullYear() + 1 });
+        const vehicleTypeId = requireSelectedId('vehicleTypeId', 'un tipo de vehiculo');
+        const fuelTypeId = requireSelectedId('fuelTypeId', 'un combustible');
+        const color = requireText('color', 'El color');
+        const mileage = requireNumber('mileage', 'El kilometraje', { min: 0 });
         updateWorkOrderPreview();
 
         const payload = {
           customerId,
           plateNumber,
-          vin: value('vin'),
-          brandId: Number(value('brandId')),
-          modelId: Number(value('modelId')),
-          year: Number(value('year')),
-          vehicleTypeId: Number(value('vehicleTypeId')),
-          fuelTypeId: Number(value('fuelTypeId')),
-          color: value('color'),
-          mileage: Number(value('mileage')),
+          vin: optionalText('vin'),
+          brandId,
+          modelId,
+          year,
+          vehicleTypeId,
+          fuelTypeId,
+          color,
+          mileage,
           observations: editingVehicleId ? 'Actualizado desde app web' : 'Creado desde app web'
         };
 
@@ -2366,13 +2803,482 @@ document.querySelectorAll('.nav-button').forEach(button => {
         if (editingVehicleId) {
           editingVehicleId = null;
           renderForm('vehicle');
-          showStatus('Vehiculo actualizado correctamente. ID ' + saved.id, 'ok');
+          showStatus('Vehiculo actualizado correctamente.', 'ok');
         } else {
-          showStatus('Vehiculo creado correctamente. ID ' + saved.id, 'ok');
+          showStatus('Vehiculo creado correctamente.', 'ok');
         }
       } catch (error) {
         showStatus(error.message, 'error');
       }
+    }
+
+
+
+    function guidedStatus(id, message, type = '') {
+      const element = document.getElementById(id);
+      if (!element) return;
+      element.textContent = message;
+      element.className = 'flow-inline-status' + (type ? ' ' + type : '');
+    }
+
+    function setFlowStepActive(step) {
+      document.querySelectorAll('[data-flow-step]').forEach(card => {
+        card.classList.toggle('active', Number(card.dataset.flowStep) === Number(step));
+      });
+    }
+
+    function labelCustomer(customer) {
+      if (!customer) return 'No seleccionado';
+      return (customer.full_name || 'Cliente') + ' - ' + (customer.identification || '');
+    }
+
+    function labelVehicle(vehicle) {
+      if (!vehicle) return 'No seleccionado';
+      return (vehicle.plate_number || 'Sin placa') + ' - ' + (vehicle.brand_name || '') + ' ' + (vehicle.model_name || '');
+    }
+
+
+    function fillGuidedCustomerFields(customer) {
+      if (!customer) return;
+      setValue('guidedCustomerType', customer.customer_type || 'physical');
+      setValue('guidedCustomerName', customer.full_name || '');
+      setValue('guidedCustomerIdentification', customer.identification || '');
+      setValue('guidedCustomerPhone', customer.phone || '');
+      setValue('guidedCustomerEmail', customer.email || '');
+      setValue('guidedCustomerAddress', customer.address || '');
+    }
+
+    function fillGuidedVehicleFields(vehicle) {
+      if (!vehicle) return;
+      setValue('guidedPlateNumber', vehicle.plate_number || '');
+      setValue('guidedVin', vehicle.vin || '');
+      setValue('guidedBrandId', vehicle.brand_id || '');
+      syncGuidedModels();
+      setValue('guidedModelId', vehicle.model_id || '');
+      setValue('guidedYear', vehicle.year || '');
+      setValue('guidedVehicleTypeId', vehicle.vehicle_type_id || '');
+      setValue('guidedFuelTypeId', vehicle.fuel_type_id || '');
+      setValue('guidedColor', vehicle.color || '');
+      setValue('guidedMileage', vehicle.mileage || 0);
+      setValue('currentMileage', vehicle.mileage || 0);
+    }
+
+    function selectGuidedCustomer(customer, message = '') {
+      if (!customer) return;
+      const select = document.getElementById('customerId');
+      if (select) select.value = String(customer.id);
+      fillGuidedCustomerFields(customer);
+      guidedStatus('guidedCustomerStatus', message || 'Cliente cargado: ' + labelCustomer(customer) + '. Ahora selecciona o crea el vehiculo.');
+      refreshGuidedVehicleSelect();
+      setFlowStepActive(2);
+    }
+
+    function selectGuidedVehicle(vehicle, message = '') {
+      if (!vehicle) return;
+      const select = document.getElementById('vehicleId');
+      if (select) select.value = String(vehicle.id);
+      fillGuidedVehicleFields(vehicle);
+      guidedStatus('guidedVehicleStatus', message || 'Vehiculo cargado: ' + labelVehicle(vehicle) + '. Ahora completa los datos de recepcion.');
+      setFlowStepActive(3);
+      refreshOpenReceptionsForVehicle(true);
+    }
+
+    function normalizeText(value) {
+      return String(value || '').trim().toLowerCase();
+    }
+
+    function normalizePlate(value) {
+      return String(value || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    }
+
+    function normalizeIdentification(value) {
+      return String(value || '').replace(/\D/g, '');
+    }
+
+
+    function vehicleSelectOptionsForCustomer(customerId, selectedId = '') {
+      const vehicles = cache.vehicles.filter(item => Number(item.customer_id) === Number(customerId));
+      if (!customerId) return '<option value="">Primero selecciona un cliente</option>';
+      if (!vehicles.length) return '<option value="">Este cliente no tiene vehiculos registrados</option>';
+      return '<option value="">Selecciona un vehiculo</option>' + vehicles.map(vehicle => {
+        const selected = Number(vehicle.id) === Number(selectedId) ? ' selected' : '';
+        return '<option value="' + vehicle.id + '"' + selected + '>' + escapeHtml(labelVehicle(vehicle)) + '</option>';
+      }).join('');
+    }
+
+    function refreshGuidedVehicleSelect(selectedId = '') {
+      const customerId = Number(value('customerId') || 0);
+      const vehicle = document.getElementById('vehicleId');
+      if (!vehicle) return;
+
+      const vehicles = cache.vehicles.filter(item => Number(item.customer_id) === customerId);
+      const autoSelectedId = selectedId || (vehicles.length ? vehicles[0].id : '');
+      vehicle.innerHTML = vehicleSelectOptionsForCustomer(customerId, autoSelectedId);
+
+      const selectedVehicle = cache.vehicles.find(item => Number(item.id) === Number(autoSelectedId));
+      if (selectedVehicle) {
+        vehicle.value = String(selectedVehicle.id);
+        fillGuidedVehicleFields(selectedVehicle);
+      } else {
+        clearGuidedVehicleFields(false);
+      }
+
+      const count = vehicles.length;
+      if (customerId) {
+        guidedStatus(
+          'guidedVehicleStatus',
+          count
+            ? 'Vehiculos encontrados para este cliente: ' + count + '. Se cargo el primero automaticamente; puedes cambiarlo, limpiarlo o registrar otro.'
+            : 'Este cliente no tiene vehiculos. Registra el vehiculo para continuar.'
+        );
+      } else {
+        guidedStatus('guidedVehicleStatus', 'Primero selecciona o crea un cliente.');
+      }
+    }
+
+    function syncGuidedModels() {
+      const brand = document.getElementById('guidedBrandId');
+      const model = document.getElementById('guidedModelId');
+      if (!brand || !model) return;
+      const brandId = Number(brand.value);
+      const allowed = cache.lookups.models.filter(item => Number(item.brand_id) === brandId);
+      const current = Number(model.value);
+      if (allowed.length && !allowed.some(item => Number(item.id) === current)) model.value = String(allowed[0].id);
+      Array.from(model.options).forEach(option => {
+        const row = cache.lookups.models.find(item => Number(item.id) === Number(option.value));
+        option.hidden = Boolean(row && brandId && Number(row.brand_id) !== brandId);
+      });
+    }
+
+
+    function clearGuidedCustomerFields() {
+      setValue('customerId', '');
+      setValue('guidedCustomerType', 'physical');
+      setValue('guidedCustomerName', '');
+      setValue('guidedCustomerIdentification', '');
+      setValue('guidedCustomerPhone', '');
+      setValue('guidedCustomerEmail', '');
+      setValue('guidedCustomerAddress', '');
+
+      const customerSelect = document.getElementById('customerId');
+      if (customerSelect) customerSelect.selectedIndex = 0;
+
+      clearGuidedVehicleFields(true);
+
+      const vehicleSelect = document.getElementById('vehicleId');
+      if (vehicleSelect) vehicleSelect.innerHTML = '<option value="">Primero selecciona un cliente</option>';
+
+      guidedStatus('guidedCustomerStatus', 'Cliente limpiado. Ahora puedes seleccionar otro cliente existente o escribir uno nuevo.');
+      guidedStatus('guidedVehicleStatus', 'Primero selecciona o crea un cliente.');
+      setFlowStepActive(1);
+      showStatus('Cliente limpiado. Puedes seleccionar otro o crear uno nuevo.', '');
+    }
+
+    function clearGuidedVehicleFields(clearSelect = true) {
+      if (clearSelect) setValue('vehicleId', '');
+      setValue('guidedPlateNumber', '');
+      setValue('guidedVin', '');
+      setValue('guidedYear', '2021');
+      setValue('guidedColor', '');
+      setValue('guidedMileage', '0');
+      setValue('currentMileage', '0');
+      const brand = document.getElementById('guidedBrandId');
+      if (brand && brand.options.length) brand.selectedIndex = 0;
+      syncGuidedModels();
+      const type = document.getElementById('guidedVehicleTypeId');
+      if (type && type.options.length) type.selectedIndex = 0;
+      const fuel = document.getElementById('guidedFuelTypeId');
+      if (fuel && fuel.options.length) fuel.selectedIndex = 0;
+    }
+
+    function clearGuidedVehicleSelection() {
+      clearGuidedVehicleFields(true);
+
+      const customerId = Number(value('customerId') || 0);
+      const vehicleSelect = document.getElementById('vehicleId');
+      const receptionSelect = document.getElementById('receptionEditId');
+      if (receptionSelect) {
+        receptionSelect.innerHTML = '<option value="">Nueva recepcion</option>';
+        setValue('openReceptionStatus', 'Selecciona un vehiculo para revisar recepciones abiertas');
+      }
+      if (vehicleSelect) {
+        vehicleSelect.innerHTML = vehicleSelectOptionsForCustomer(customerId, '');
+        vehicleSelect.value = '';
+      }
+
+      guidedStatus('guidedVehicleStatus', 'Vehiculo limpiado. Puedes seleccionar otro vehiculo del cliente o registrar uno nuevo.');
+      setFlowStepActive(2);
+      showStatus('Vehiculo limpiado. Puedes cargar otro vehiculo o crear uno nuevo.', '');
+    }
+
+
+    function initGuidedReceptionFlow() {
+      const customer = document.getElementById('customerId');
+      const vehicle = document.getElementById('vehicleId');
+      const brand = document.getElementById('guidedBrandId');
+
+      if (customer) {
+        customer.addEventListener('change', () => {
+          const row = cache.customers.find(item => Number(item.id) === Number(customer.value));
+          if (row) {
+            selectGuidedCustomer(row);
+          } else {
+            guidedStatus('guidedCustomerStatus', 'Selecciona un cliente existente o registra uno nuevo.');
+            refreshGuidedVehicleSelect();
+            setFlowStepActive(1);
+          }
+        });
+      }
+
+      if (vehicle) {
+        vehicle.addEventListener('change', () => {
+          const row = cache.vehicles.find(item => Number(item.id) === Number(vehicle.value));
+          if (row) {
+            selectGuidedVehicle(row);
+            refreshOpenReceptionsForVehicle(true);
+          }
+        });
+      }
+
+      if (brand) brand.addEventListener('change', syncGuidedModels);
+
+      syncGuidedModels();
+      refreshGuidedVehicleSelect(value('vehicleId'));
+    }
+
+    function guidedSelectExistingCustomer() {
+      const customerId = Number(value('customerId') || 0);
+      const customer = cache.customers.find(item => Number(item.id) === customerId);
+      if (!customer) {
+        guidedStatus('guidedCustomerStatus', 'Selecciona un cliente existente o crea uno nuevo.', 'error');
+        showStatus('Falta seleccionar o crear el cliente.', 'error');
+        setFlowStepActive(1);
+        return;
+      }
+      selectGuidedCustomer(customer, 'Cliente confirmado y datos cargados: ' + labelCustomer(customer) + '.');
+      showStatus('Cliente confirmado. Continua con el vehiculo.', '');
+    }
+
+    async function guidedCreateCustomer() {
+      try {
+        const fullName = requireText('guidedCustomerName', 'El nombre del cliente');
+        const identification = requireCostaRicaIdentification('guidedCustomerIdentification', 'La identificacion del cliente');
+        const phone = requirePhone('guidedCustomerPhone');
+        const email = requireEmail('guidedCustomerEmail');
+        const address = requireText('guidedCustomerAddress', 'La direccion', 5);
+
+        const existingCustomer = cache.customers.find(customer => normalizeIdentification(customer.identification) === identification);
+        if (existingCustomer) {
+          selectGuidedCustomer(existingCustomer, 'Ese cliente ya existia. Se cargo automaticamente: ' + labelCustomer(existingCustomer) + '.');
+          showStatus('Cliente existente cargado. Continua con el vehiculo.', 'ok');
+          return;
+        }
+
+        guidedStatus('guidedCustomerStatus', 'Creando cliente...', '');
+        const saved = await request('/api/customers', {
+          method: 'POST',
+          body: JSON.stringify({
+            customerType: value('guidedCustomerType'),
+            fullName,
+            identification,
+            phone,
+            email,
+            address
+          })
+        });
+
+        await refreshCache();
+
+        const customer = document.getElementById('customerId');
+        if (customer) {
+          customer.innerHTML = '<option value="">Selecciona un cliente existente</option>' + options(cache.customers, c => c.full_name + ' - ' + c.identification);
+          customer.value = String(saved.id);
+        }
+
+        guidedStatus('guidedCustomerStatus', 'Cliente creado y seleccionado: ' + labelCustomer(saved) + '.');
+        refreshGuidedVehicleSelect();
+        setFlowStepActive(2);
+        showStatus('Cliente creado correctamente. Continua con el vehiculo.', 'ok');
+      } catch (error) {
+        guidedStatus('guidedCustomerStatus', error.message, 'error');
+        showStatus(error.message, 'error');
+      }
+    }
+
+    function isReceptionOpenForFlow(reception) {
+      const status = String(reception?.status || '').toLowerCase();
+      return !['completed', 'closed', 'finished', 'cancelled', 'canceled', 'invoiced'].includes(status);
+    }
+
+    function labelReception(reception) {
+      if (!reception) return 'Recepcion';
+      return (reception.reception_number || 'Recepcion') + ' - ' + (reception.plate_number || '') + ' - ' + (reception.status || 'abierta');
+    }
+
+    function openReceptionsForCurrentFlow() {
+      const customerId = Number(value('customerId') || 0);
+      const vehicleId = Number(value('vehicleId') || 0);
+      return cache.receptions.filter(reception =>
+        Number(reception.customer_id) === customerId &&
+        Number(reception.vehicle_id) === vehicleId &&
+        isReceptionOpenForFlow(reception)
+      );
+    }
+
+    function refreshOpenReceptionsForVehicle(autoSelect = true) {
+      const select = document.getElementById('receptionEditId');
+      if (!select) return;
+
+      const rows = openReceptionsForCurrentFlow();
+      select.innerHTML = '<option value="">Nueva recepcion</option>' + rows.map(reception =>
+        '<option value="' + reception.id + '">' + escapeHtml(labelReception(reception)) + '</option>'
+      ).join('');
+
+      setValue(
+        'openReceptionStatus',
+        rows.length
+          ? 'Tiene ' + rows.length + ' recepcion(es) abierta(s). Puedes cargar una existente o crear una nueva.'
+          : 'No tiene recepciones abiertas. Puedes crear una nueva recepcion.'
+      );
+
+      if (autoSelect && rows.length) {
+        select.value = String(rows[0].id);
+        loadReceptionIntoOperation();
+        showStatus('Se encontro una recepcion abierta para este vehiculo. Puedes continuarla o cambiar a Nueva recepcion.', 'ok');
+      } else {
+        editingReceptionId = null;
+      }
+    }
+
+    function guidedSelectExistingVehicle() {
+      const vehicleId = Number(value('vehicleId') || 0);
+      const vehicle = cache.vehicles.find(item => Number(item.id) === vehicleId);
+      if (!vehicle) {
+        guidedStatus('guidedVehicleStatus', 'Selecciona un vehiculo existente de este cliente o crea uno nuevo.', 'error');
+        showStatus('Falta seleccionar o crear el vehiculo.', 'error');
+        setFlowStepActive(2);
+        return;
+      }
+      selectGuidedVehicle(vehicle, 'Vehiculo confirmado y datos cargados: ' + labelVehicle(vehicle) + '.');
+      refreshOpenReceptionsForVehicle(true);
+      showStatus('Vehiculo confirmado. Revisa si existe recepcion abierta o crea una nueva.', '');
+    }
+
+    function prepareGuidedNewVehicle() {
+      const customerId = Number(value('customerId') || 0);
+      if (!customerId) {
+        guidedStatus('guidedVehicleStatus', 'Primero selecciona o crea un cliente.', 'error');
+        showStatus('Primero debes tener un cliente cargado.', 'error');
+        setFlowStepActive(1);
+        return;
+      }
+
+      const vehicleSelect = document.getElementById('vehicleId');
+      if (vehicleSelect) {
+        vehicleSelect.innerHTML = vehicleSelectOptionsForCustomer(customerId, '');
+        vehicleSelect.value = '';
+      }
+
+      clearGuidedVehicleFields(false);
+
+      setValue('guidedPlateNumber', '');
+      setValue('guidedVin', '');
+      setValue('guidedYear', '');
+      setValue('guidedColor', '');
+      setValue('guidedMileage', '');
+      setValue('currentMileage', '');
+
+      guidedStatus('guidedVehicleStatus', 'Listo para registrar un vehiculo nuevo para el cliente cargado. Completa placa, marca, modelo y datos del vehiculo.');
+      showStatus('Modo nuevo vehiculo activado. El cliente se mantiene cargado.', '');
+      setFlowStepActive(2);
+
+      const plate = document.getElementById('guidedPlateNumber');
+      if (plate) plate.focus();
+    }
+
+    async function guidedCreateVehicle() {
+      try {
+        const customerId = requireSelectedId('customerId', 'un cliente');
+        const plateNumber = requireText('guidedPlateNumber', 'La placa');
+        const existingVehicle = cache.vehicles.find(vehicle => normalizePlate(vehicle.plate_number) === normalizePlate(plateNumber));
+        if (existingVehicle) {
+          if (Number(existingVehicle.customer_id) !== Number(customerId)) {
+            throw new Error('La placa ya existe, pero pertenece a otro cliente. Revisa el cliente seleccionado.');
+          }
+          throw new Error('Esa placa ya existe para este cliente. Si deseas crear otro vehiculo, presiona Nuevo vehiculo para este cliente y escribe una placa diferente.');
+        }
+
+        const brandId = requireSelectedId('guidedBrandId', 'una marca');
+        const modelId = requireSelectedId('guidedModelId', 'un modelo');
+        const year = requireNumber('guidedYear', 'El ano', { integer: true, min: 1950, max: new Date().getFullYear() + 1 });
+        const vehicleTypeId = requireSelectedId('guidedVehicleTypeId', 'un tipo de vehiculo');
+        const fuelTypeId = requireSelectedId('guidedFuelTypeId', 'un combustible');
+        const color = requireText('guidedColor', 'El color');
+        const mileage = requireNumber('guidedMileage', 'El kilometraje', { min: 0 });
+        const payload = {
+          customerId,
+          plateNumber,
+          vin: optionalText('guidedVin'),
+          brandId,
+          modelId,
+          year,
+          vehicleTypeId,
+          fuelTypeId,
+          color,
+          mileage,
+          observations: 'Creado desde flujo guiado de recepcion'
+        };
+
+        guidedStatus('guidedVehicleStatus', 'Creando vehiculo...', '');
+        const saved = await request('/api/vehicles', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+
+        await refreshCache();
+        refreshGuidedVehicleSelect(saved.id);
+        setValue('vehicleId', saved.id);
+        setValue('currentMileage', saved.mileage || payload.mileage || 0);
+
+        const createdVehicle = cache.vehicles.find(item => Number(item.id) === Number(saved.id)) || saved;
+        selectGuidedVehicle(createdVehicle, 'Vehiculo creado y seleccionado: ' + labelVehicle(createdVehicle) + '.');
+        showStatus('Vehiculo creado correctamente. Completa la recepcion.', 'ok');
+      } catch (error) {
+        guidedStatus('guidedVehicleStatus', error.message, 'error');
+        showStatus(error.message, 'error');
+      }
+    }
+
+    function goToReceptionNextStep(saved, forcedStep = '') {
+      const nextStep = forcedStep || value('receptionNextStep') || 'diagnostic';
+      lastReceptionId = saved?.id || lastReceptionId;
+
+      if (nextStep === 'diagnostic') {
+        renderForm('diagnostic');
+        setValue('receptionId', lastReceptionId);
+        const reception = cache.receptions.find(item => Number(item.id) === Number(lastReceptionId));
+        if (reception) {
+          setValue('vehicleId', reception.vehicle_id);
+          setValue('diagnosticStatus', 'pending');
+        }
+        showStatus('Recepcion lista. Continua con el diagnostico tecnico.', 'ok');
+        return;
+      }
+
+      if (nextStep === 'workOrder') {
+        renderForm('workOrder');
+        setValue('receptionId', lastReceptionId);
+        loadReceptionForWorkOrder();
+        showStatus('Recepcion lista. Continua con la orden de trabajo.', 'ok');
+        return;
+      }
+
+      if (nextStep === 'list') {
+        loadView('receptions');
+        return;
+      }
+
+      showStatus('Recepcion guardada. Puedes continuar aqui o elegir otro siguiente paso.', 'ok');
     }
 
 
@@ -2399,15 +3305,20 @@ document.querySelectorAll('.nav-button').forEach(button => {
       setValue('customerProblem', reception.customer_problem || '');
       setValue('visibleDamage', reception.visible_damage || '');
       setValue('observations', reception.observations || '');
+      setValue('openReceptionStatus', 'Recepcion abierta cargada: ' + labelReception(reception));
 
       const submit = document.querySelector('[data-submit="reception"]');
       if (submit) submit.textContent = 'Actualizar recepcion';
 
-      showStatus('Editando recepcion ID ' + reception.id + '. Guarda para aplicar cambios.', '');
+      lastReceptionId = Number(reception.id);
+      refreshGuidedVehicleSelect(reception.vehicle_id);
+      setFlowStepActive(3);
+      showStatus('Editando recepcion seleccionada. Guarda para aplicar cambios.', '');
     }
 
     function resetReceptionOperation() {
       editingReceptionId = null;
+      lastReceptionId = null;
       renderForm('reception');
       showStatus('Formulario listo para registrar una recepcion nueva.', '');
     }
@@ -2435,19 +3346,27 @@ document.querySelectorAll('.nav-button').forEach(button => {
       }
     }
 
-    async function submitReception() {
+    async function submitReception(forcedNextStep = '') {
       try {
         showStatus(editingReceptionId ? 'Actualizando recepcion...' : 'Registrando recepcion...', '');
         const customerId = requireSelectedId('customerId', 'un cliente');
         const vehicleId = requireSelectedId('vehicleId', 'un vehiculo');
+        const vehicle = cache.vehicles.find(item => Number(item.id) === Number(vehicleId));
+
+        if (vehicle && Number(vehicle.customer_id) !== Number(customerId)) {
+          throw new Error('El vehiculo seleccionado no pertenece al cliente seleccionado.');
+        }
+
+        const currentMileage = requireNumber('currentMileage', 'El kilometraje actual', { min: 0 });
+        const fuelLevel = requireText('fuelLevel', 'El nivel de combustible', 1);
         const visitReason = requireText('visitReason', 'El motivo de visita');
         const customerProblem = requireText('customerProblem', 'El problema indicado');
 
         const payload = {
           customerId,
           vehicleId,
-          currentMileage: Number(value('currentMileage')),
-          fuelLevel: value('fuelLevel'),
+          currentMileage,
+          fuelLevel,
           visitReason,
           customerProblem,
           visibleDamage: value('visibleDamage'),
@@ -2462,13 +3381,24 @@ document.querySelectorAll('.nav-button').forEach(button => {
 
         await refreshCache();
 
+        // proceso-ok: reception
+        await safeSyncOperationalProcess({
+          currentStep: 'reception',
+          customerId,
+          vehicleId,
+          receptionId: saved.id
+        });
+
+        lastReceptionId = saved.id;
+
         if (editingReceptionId) {
           editingReceptionId = null;
-          renderForm('reception');
-          showStatus('Recepcion actualizada correctamente. ID ' + saved.id, 'ok');
+          showStatus('Recepcion actualizada correctamente.', 'ok');
         } else {
-          showStatus('Recepcion creada correctamente. ID ' + saved.id, 'ok');
+          showStatus('Recepcion creada correctamente. Sigue la secuencia del taller.', 'ok');
         }
+
+        goToReceptionNextStep(saved, forcedNextStep);
       } catch (error) {
         showStatus(error.message, 'error');
       }
@@ -2503,7 +3433,7 @@ document.querySelectorAll('.nav-button').forEach(button => {
       const submit = document.querySelector('[data-submit="diagnostic"]');
       if (submit) submit.textContent = 'Actualizar diagnostico';
 
-      showStatus('Editando diagnostico ID ' + diagnostic.id + '. Guarda para aplicar cambios.', '');
+      showStatus('Editando diagnostico. Guarda para aplicar cambios.', '');
     }
 
     function resetDiagnosticOperation() {
@@ -2535,22 +3465,95 @@ document.querySelectorAll('.nav-button').forEach(button => {
       }
     }
 
-    async function submitDiagnostic() {
+    function goToQuoteFromDiagnostic(diagnostic) {
+      const savedDiagnostic = cache.diagnostics.find(item => Number(item.id) === Number(diagnostic?.id)) || diagnostic;
+      const reception = cache.receptions.find(item => Number(item.id) === Number(savedDiagnostic?.reception_id));
+      const customerId = reception?.customer_id || savedDiagnostic?.customer_id || '';
+
+      renderForm('quote');
+
+      setValue('diagnosticId', savedDiagnostic?.id || '');
+      setValue('customerId', customerId);
+      setValue('vehicleId', savedDiagnostic?.vehicle_id || reception?.vehicle_id || '');
+      setValue('itemType', 'labor');
+      setValue('description', savedDiagnostic?.recommendations || savedDiagnostic?.problems_found || 'Trabajo segun diagnostico tecnico');
+      setValue('quantity', 1);
+      setValue('unitPrice', savedDiagnostic?.estimated_cost || 0);
+      setValue('observations', 'Cotizacion generada desde diagnostico tecnico.');
+
+      showStatus('Diagnostico listo. Revisa la cotizacion y guarda para continuar con la aprobacion.', 'ok');
+    }
+
+    function goToWorkOrderFromApprovedQuote(workOrder) {
+      renderForm('workOrder');
+
+      const order = cache.workOrders.find(item => Number(item.id) === Number(workOrder?.id)) || workOrder;
+      if (order?.id) {
+        setValue('workOrderEditId', order.id);
+        editingWorkOrderId = Number(order.id);
+      }
+
+      setValue('customerId', order?.customer_id || '');
+      setValue('vehicleId', order?.vehicle_id || '');
+      setValue('receptionId', order?.reception_id || '');
+      setValue('priority', order?.priority || 'normal');
+      setValue('workOrderStatus', order?.status || 'approved');
+      setValue('observations', order?.observations || 'Orden creada desde cotizacion aprobada.');
+      updateWorkOrderPreview();
+
+      showStatus('Cotizacion aprobada y orden creada. Revisa la orden y continua con facturacion.', 'ok');
+    }
+
+    function goToInvoiceFromWorkOrder(workOrder) {
+      const order = cache.workOrders.find(item => Number(item.id) === Number(workOrder?.id || workOrder));
+      renderForm('invoiceOrder');
+
+      if (order?.id) {
+        setValue('workOrderId', order.id);
+        loadInvoiceOrderIntoOperation();
+      }
+
+      showStatus('Orden lista. Revisa los datos y genera la factura.', 'ok');
+    }
+
+    function goToPaymentFromInvoice(invoice) {
+      const savedInvoice = cache.invoices.find(item => Number(item.id) === Number(invoice?.id)) || invoice;
+      renderForm('payment');
+
+      if (savedInvoice?.id) {
+        setValue('invoiceId', savedInvoice.id);
+        setValue('amount', savedInvoice.balance_due || savedInvoice.total || 0);
+        loadPaymentInvoiceIntoOperation();
+      }
+
+      showStatus('Factura lista. Revisa el saldo y registra el pago.', 'ok');
+    }
+
+    function finishOperationalFlow() {
+      showStatus('Proceso finalizado correctamente. Recepcion, diagnostico, cotizacion, orden, factura y pago quedaron registrados.', 'ok');
+    }
+
+    async function submitDiagnostic(nextStep = 'quote') {
       try {
         showStatus(editingDiagnosticId ? 'Actualizando diagnostico...' : 'Guardando diagnostico...', '');
         const receptionId = requireSelectedId('receptionId', 'una recepcion');
         const vehicleId = requireSelectedId('vehicleId', 'un vehiculo');
         const problemsFound = requireText('problemsFound', 'Los problemas encontrados');
+        const testsPerformed = requireText('testsPerformed', 'Las pruebas realizadas');
+        const possibleCauses = requireText('possibleCauses', 'Las causas posibles');
+        const recommendations = requireText('recommendations', 'Las recomendaciones');
+        const laborEstimatedHours = requireNumber('laborEstimatedHours', 'Las horas estimadas', { min: 0 });
+        const estimatedCost = requireNumber('estimatedCost', 'El costo estimado', { min: 0 });
 
         const payload = {
           receptionId,
           vehicleId,
           problemsFound,
-          testsPerformed: value('testsPerformed'),
-          possibleCauses: value('possibleCauses'),
-          recommendations: value('recommendations'),
-          laborEstimatedHours: Number(value('laborEstimatedHours')),
-          estimatedCost: Number(value('estimatedCost')),
+          testsPerformed,
+          possibleCauses,
+          recommendations,
+          laborEstimatedHours,
+          estimatedCost,
           status: value('diagnosticStatus') || 'pending'
         };
 
@@ -2561,12 +3564,22 @@ document.querySelectorAll('.nav-button').forEach(button => {
 
         await refreshCache();
 
-        if (editingDiagnosticId) {
-          editingDiagnosticId = null;
-          renderForm('diagnostic');
-          showStatus('Diagnostico actualizado correctamente. ID ' + saved.id, 'ok');
+        // proceso-ok: diagnostic
+        const diagnosticReception = cache.receptions.find(item => Number(item.id) === Number(receptionId));
+        await safeSyncOperationalProcess({
+          currentStep: 'diagnostic',
+          customerId: diagnosticReception?.customer_id || null,
+          vehicleId,
+          receptionId,
+          diagnosticId: saved.id
+        });
+
+        editingDiagnosticId = null;
+
+        if (nextStep === 'quote') {
+          goToQuoteFromDiagnostic(saved);
         } else {
-          showStatus('Diagnostico creado correctamente. ID ' + saved.id, 'ok');
+          showStatus('Diagnostico guardado correctamente.', 'ok');
         }
       } catch (error) {
         showStatus(error.message, 'error');
@@ -2637,13 +3650,15 @@ document.querySelectorAll('.nav-button').forEach(button => {
       }
     }
 
-    async function submitQuote() {
+    async function submitQuote(nextStep = 'approve') {
       try {
         showStatus(editingQuoteId ? 'Actualizando cotizacion...' : 'Guardando cotizacion...', '');
         const diagnosticId = requireSelectedId('diagnosticId', 'un diagnostico');
         const customerId = requireSelectedId('customerId', 'un cliente');
         const vehicleId = requireSelectedId('vehicleId', 'un vehiculo');
         const description = requireText('description', 'La descripcion');
+        const quantity = requireNumber('quantity', 'La cantidad', { integer: true, min: 1 });
+        const unitPrice = requireNumber('unitPrice', 'El precio unitario', { min: 0 });
 
         const payload = {
           diagnosticId,
@@ -2653,8 +3668,8 @@ document.querySelectorAll('.nav-button').forEach(button => {
           items: [{
             itemType: value('itemType'),
             description,
-            quantity: Number(value('quantity')),
-            unitPrice: Number(value('unitPrice'))
+            quantity,
+            unitPrice
           }]
         };
 
@@ -2665,26 +3680,56 @@ document.querySelectorAll('.nav-button').forEach(button => {
 
         await refreshCache();
 
-        if (editingQuoteId) {
-          editingQuoteId = null;
+        // proceso-ok: quote
+        await safeSyncOperationalProcess({
+          currentStep: 'quote',
+          customerId,
+          vehicleId,
+          diagnosticId,
+          quoteId: saved.id
+        });
+
+        editingQuoteId = null;
+
+        if (nextStep === 'approve') {
           renderForm('quote');
-          showStatus('Cotizacion actualizada correctamente. ' + (saved.quote_number || saved.id), 'ok');
+          setValue('quoteToApproveId', saved.id);
+          showStatus('Cotizacion creada. Presiona Aprobar cotizacion seleccionada para crear la orden.', 'ok');
         } else {
-          showStatus('Cotizacion creada correctamente. ' + saved.quote_number, 'ok');
+          showStatus('Cotizacion guardada correctamente.', 'ok');
         }
       } catch (error) {
         showStatus(error.message, 'error');
       }
     }
 
-    async function approveQuote() {
+    async function approveQuote(nextStep = 'workOrder') {
       try {
         showStatus('Aprobando cotizacion...', '');
         const quoteId = requireSelectedId('quoteToApproveId', 'una cotizacion pendiente');
         const saved = await request('/api/quotes/' + quoteId + '/approve', { method: 'POST' });
         await refreshCache();
-        showStatus('Cotizacion aprobada y orden creada. ' + saved.workOrder.order_number, 'ok');
-      } catch (error) { showStatus(error.message, 'error'); }
+
+        // proceso-ok: work_order_approved_quote
+        if (saved && saved.workOrder) {
+          await safeSyncOperationalProcess({
+            currentStep: 'work_order',
+            customerId: saved.workOrder.customer_id || null,
+            vehicleId: saved.workOrder.vehicle_id || null,
+            receptionId: saved.workOrder.reception_id || null,
+            quoteId,
+            workOrderId: saved.workOrder.id
+          });
+        }
+
+        if (nextStep === 'workOrder') {
+          goToWorkOrderFromApprovedQuote(saved.workOrder);
+        } else {
+          showStatus('Cotizacion aprobada y orden creada. ' + saved.workOrder.order_number, 'ok');
+        }
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
     }
 
 
@@ -2787,7 +3832,7 @@ document.querySelectorAll('.nav-button').forEach(button => {
       }
     }
 
-    async function submitWorkOrder() {
+    async function submitWorkOrder(nextStep = 'invoice') {
       try {
         showStatus(editingWorkOrderId ? 'Actualizando orden...' : 'Creando orden...', '');
         const customerId = requireSelectedId('customerId', 'un cliente');
@@ -2809,12 +3854,21 @@ document.querySelectorAll('.nav-button').forEach(button => {
 
         await refreshCache();
 
-        if (editingWorkOrderId) {
-          editingWorkOrderId = null;
-          renderForm('workOrder');
-          showStatus('Orden actualizada correctamente. ' + (saved.order_number || saved.id), 'ok');
+        // proceso-ok: work_order_manual
+        await safeSyncOperationalProcess({
+          currentStep: 'work_order',
+          customerId,
+          vehicleId,
+          receptionId: payload.receptionId,
+          workOrderId: saved.id
+        });
+
+        editingWorkOrderId = null;
+
+        if (nextStep === 'invoice') {
+          goToInvoiceFromWorkOrder(saved);
         } else {
-          showStatus('Orden creada correctamente. ' + saved.order_number, 'ok');
+          showStatus('Orden guardada correctamente.', 'ok');
         }
       } catch (error) {
         showStatus(error.message, 'error');
@@ -2844,19 +3898,89 @@ document.querySelectorAll('.nav-button').forEach(button => {
       setValue('invoiceVehicle', order?.plate_number || 'Vehiculo no disponible');
       setValue('invoiceOrderStatus', invoice.status || 'Sin estado');
       setValue('invoiceEstimatedTotal', invoice.total || 0);
+      setValue('invoicePaymentMethod', invoice.payment_method || '');
+      setValue('invoiceEditableStatus', invoice.status || 'pending');
+
+      const summary = document.getElementById('formSummary');
+      if (summary) {
+        summary.innerHTML = '<strong>Factura cargada:</strong> ' + escapeHtml(invoice.invoice_number || 'Sin numero') +
+          ' | <strong>Total:</strong> ' + escapeHtml(money(invoice.total || 0)) +
+          ' | <strong>Saldo:</strong> ' + escapeHtml(money(invoice.balance_due || 0));
+      }
 
       setValue(
         'invoicePreview',
-        'Factura: ' + (invoice.invoice_number || invoice.id) +
+        'Factura: ' + (invoice.invoice_number || 'Sin numero') +
         '\nOrden: ' + (invoice.order_number || invoice.work_order_id || '') +
         '\nCliente: ' + (invoice.customer_name || '') +
         '\nEstado factura: ' + (invoice.status || '') +
         '\nTotal: ' + (invoice.total || 0) +
         '\nSaldo: ' + (invoice.balance_due || 0) +
-        '\n\nPuedes anularla solo si no tiene pagos registrados.'
+        '\nForma de pago: ' + (invoice.payment_method || 'Pendiente') +
+        '\n\nPuedes modificarla o anularla solo si no tiene pagos registrados.'
       );
 
       showStatus('Factura cargada correctamente.', '');
+    }
+
+    async function updateInvoiceFromOperation() {
+      const invoice = selectedInvoiceOrderInvoice();
+
+      if (!invoice) {
+        showStatus('Selecciona una factura existente para modificar.', 'error');
+        return;
+      }
+
+      if (Number(invoice.balance_due) < Number(invoice.total)) {
+        showStatus('No se puede modificar la factura porque ya tiene pagos registrados.', 'error');
+        return;
+      }
+
+      try {
+        showStatus('Modificando factura...', '');
+        const saved = await request('/api/invoices/' + invoice.id, {
+          method: 'PUT',
+          body: JSON.stringify({
+            paymentMethod: value('invoicePaymentMethod') || null,
+            status: value('invoiceEditableStatus') || 'pending'
+          })
+        });
+
+        await refreshCache();
+        renderForm('invoiceOrder');
+        setValue('invoiceOrderInvoiceId', saved.id);
+        loadExistingInvoiceIntoOperation();
+        showStatus('Factura modificada correctamente.', 'ok');
+      } catch (error) {
+        showStatus(error.message, 'error');
+      }
+    }
+
+    function invoiceToPaymentFromOperation() {
+      const invoice = selectedInvoiceOrderInvoice();
+
+      if (!invoice) {
+        showStatus('Selecciona una factura para registrar el pago.', 'error');
+        return;
+      }
+
+      if (Number(invoice.balance_due) <= 0) {
+        showStatus('Esta factura no tiene saldo pendiente.', 'error');
+        return;
+      }
+
+      goToPaymentFromInvoice(invoice);
+    }
+
+    function printInvoiceFromOperation() {
+      const invoice = selectedInvoiceOrderInvoice();
+
+      if (!invoice) {
+        showStatus('Selecciona o genera una factura antes de imprimir.', 'error');
+        return;
+      }
+
+      printCurrentForm();
     }
 
     async function voidInvoiceFromOperation() {
@@ -2905,6 +4029,8 @@ document.querySelectorAll('.nav-button').forEach(button => {
       setValue('invoiceVehicle', order.plate_number || 'Vehiculo no disponible');
       setValue('invoiceOrderStatus', order.status || 'Sin estado');
       setValue('invoiceEstimatedTotal', estimatedTotal);
+      setValue('invoicePaymentMethod', '');
+      setValue('invoiceEditableStatus', 'pending');
 
       setValue(
         'invoicePreview',
@@ -2924,7 +4050,7 @@ document.querySelectorAll('.nav-button').forEach(button => {
       showStatus('Formulario listo para seleccionar una orden a facturar.', '');
     }
 
-    async function submitInvoiceOrder() {
+    async function submitInvoiceOrder(nextStep = 'payment') {
       try {
         showStatus('Generando factura...', '');
         const workOrderId = requireSelectedId('workOrderId', 'una orden disponible');
@@ -2937,8 +4063,29 @@ document.querySelectorAll('.nav-button').forEach(button => {
 
         const saved = await request('/api/work-orders/' + workOrderId + '/invoice', { method: 'POST' });
         await refreshCache();
+
+        // proceso-ok: invoice
+        await safeSyncOperationalProcess({
+          currentStep: 'invoice',
+          customerId: order?.customer_id || null,
+          vehicleId: order?.vehicle_id || null,
+          receptionId: order?.reception_id || null,
+          quoteId: order?.quote_id || null,
+          workOrderId,
+          invoiceId: saved.id
+        });
+
         renderForm('invoiceOrder');
-        showStatus('Factura creada correctamente. ' + saved.invoice_number, 'ok');
+        const createdInvoice = cache.invoices.find(item => Number(item.id) === Number(saved.id)) || saved;
+        setValue('invoiceOrderInvoiceId', createdInvoice.id || saved.id);
+        loadExistingInvoiceIntoOperation();
+        const invoiceNumber = createdInvoice.invoice_number || saved.invoice_number || 'factura generada';
+        showStatus('Factura ' + invoiceNumber + ' creada correctamente. Puedes imprimirla, revisarla, modificarla, anularla o registrar el pago.', 'ok');
+        setTimeout(() => {
+          if (confirm('Factura ' + invoiceNumber + ' creada correctamente. Deseas abrir el PDF para imprimirla?')) {
+            printCurrentForm();
+          }
+        }, 250);
       } catch (error) {
         showStatus(error.message, 'error');
       }
@@ -3069,16 +4216,8 @@ document.querySelectorAll('.nav-button').forEach(button => {
         const customerId = requireSelectedId('customerId', 'un cliente');
         const productId = requireSelectedId('productId', 'un producto con existencia');
         const product = cache.products.find(item => Number(item.id) === productId);
-        const quantity = Number(value('quantity'));
-        const unitPrice = Number(value('unitPrice'));
-
-        if (!Number.isInteger(quantity) || quantity <= 0) {
-          throw new Error('La cantidad debe ser un numero entero mayor a cero.');
-        }
-
-        if (unitPrice < 0) {
-          throw new Error('El precio unitario no puede ser negativo.');
-        }
+        const quantity = requireNumber('quantity', 'La cantidad', { integer: true, min: 1 });
+        const unitPrice = requireNumber('unitPrice', 'El precio unitario', { min: 0 });
 
         if (product && quantity > Number(product.current_stock)) {
           throw new Error('La cantidad supera el stock disponible del producto.');
@@ -3221,16 +4360,8 @@ document.querySelectorAll('.nav-button').forEach(button => {
         const supplierId = requireSelectedId('supplierId', 'un proveedor');
         const productId = requireSelectedId('productId', 'un producto');
         const supplierInvoiceNumber = requireText('supplierInvoiceNumber', 'La factura del proveedor');
-        const quantity = Number(value('quantity'));
-        const unitCost = Number(value('unitCost'));
-
-        if (!Number.isInteger(quantity) || quantity <= 0) {
-          throw new Error('La cantidad debe ser un numero entero mayor a cero.');
-        }
-
-        if (unitCost < 0) {
-          throw new Error('El costo unitario no puede ser negativo.');
-        }
+        const quantity = requireNumber('quantity', 'La cantidad', { integer: true, min: 1 });
+        const unitCost = requireNumber('unitCost', 'El costo unitario', { min: 0 });
 
         calculatePurchasePreview();
 
@@ -3246,7 +4377,7 @@ document.querySelectorAll('.nav-button').forEach(button => {
 
         await refreshCache();
         renderForm('purchase');
-        showStatus('Compra registrada correctamente. ID ' + saved.id, 'ok');
+        showStatus('Compra registrada correctamente.', 'ok');
       } catch (error) {
         showStatus(error.message, 'error');
       }
@@ -3306,7 +4437,7 @@ document.querySelectorAll('.nav-button').forEach(button => {
       if (submit) submit.textContent = 'Actualizar garantia';
 
       updateWarrantyPreview();
-      showStatus('Editando garantia ID ' + warranty.id + '. Guarda para aplicar cambios.', '');
+      showStatus('Editando garantia. Guarda para aplicar cambios.', '');
     }
 
     function resetWarrantyOperation() {
@@ -3346,6 +4477,8 @@ document.querySelectorAll('.nav-button').forEach(button => {
         const saleInvoice = selectedWarrantySaleInvoice();
         const saleId = saleInvoice?.sale_id ? Number(saleInvoice.sale_id) : null;
         const productId = requireSelectedId('productId', 'un producto');
+        const endDate = requireText('endDate', 'La fecha fin');
+        const conditions = requireText('conditions', 'Las condiciones de garantia', 5);
 
         if (!workOrderId && !saleId && !productId) {
           throw new Error('La garantia debe estar relacionada con una orden, una venta o un producto.');
@@ -3359,8 +4492,8 @@ document.querySelectorAll('.nav-button').forEach(button => {
             workOrderId,
             saleId,
             productId,
-            endDate: value('endDate'),
-            conditions: value('conditions'),
+            endDate,
+            conditions,
             observations: value('observations')
           })
         });
@@ -3370,9 +4503,9 @@ document.querySelectorAll('.nav-button').forEach(button => {
         if (editingWarrantyId) {
           editingWarrantyId = null;
           renderForm('warranty');
-          showStatus('Garantia actualizada correctamente. ID ' + saved.id, 'ok');
+          showStatus('Garantia actualizada correctamente.', 'ok');
         } else {
-          showStatus('Garantia creada correctamente. ID ' + saved.id, 'ok');
+          showStatus('Garantia creada correctamente.', 'ok');
         }
       } catch (error) {
         showStatus(error.message, 'error');
@@ -3441,16 +4574,12 @@ document.querySelectorAll('.nav-button').forEach(button => {
       showStatus('Formulario listo para registrar un pago.', '');
     }
 
-    async function submitPayment() {
+    async function submitPayment(nextStep = 'finish') {
       try {
         showStatus('Registrando pago...', '');
         const invoiceId = requireSelectedId('invoiceId', 'una factura pendiente');
         const invoice = cache.invoices.find(item => Number(item.id) === invoiceId);
-        const amount = Number(value('amount'));
-
-        if (amount <= 0) {
-          throw new Error('El monto debe ser mayor a cero.');
-        }
+        const amount = requireNumber('amount', 'El monto', { min: 1 });
 
         if (invoice && amount > Number(invoice.balance_due)) {
           throw new Error('El monto no puede superar el saldo pendiente de la factura.');
@@ -3469,8 +4598,23 @@ document.querySelectorAll('.nav-button').forEach(button => {
         });
 
         await refreshCache();
-        renderForm('payment');
-        showStatus(saved.message || 'Pago registrado correctamente.', 'ok');
+
+        // proceso-ok: payment
+        await safeSyncOperationalProcess({
+          currentStep: 'payment',
+          customerId: invoice?.customer_id || null,
+          workOrderId: invoice?.work_order_id || null,
+          invoiceId
+        });
+
+        if (nextStep === 'finish') {
+
+        
+          renderForm('payment');
+          showStatus((saved.message || 'Pago registrado correctamente.') + ' Proceso operativo finalizado.', 'ok');
+        } else {
+          showStatus(saved.message || 'Pago registrado correctamente.', 'ok');
+        }
       } catch (error) {
         showStatus(error.message, 'error');
       }
@@ -3491,6 +4635,9 @@ document.querySelectorAll('.nav-button').forEach(button => {
       const viewButton = event.target.closest('[data-view]');
       const formButton = event.target.closest('[data-form]');
       const submitButton = event.target.closest('[data-submit]');
+      const createVehicleBrandButton = event.target.closest('#createVehicleBrandButton');
+      const createVehicleModelButton = event.target.closest('#createVehicleModelButton');
+      const reloadVehicleCatalogButton = event.target.closest('#reloadVehicleCatalogButton');
       const createUserButton = event.target.closest('#createUserButton');
       const reloadUsersButton = event.target.closest('#reloadUsersButton');
       const toggleUserButton = event.target.closest('[data-toggle-user]');
@@ -3504,6 +4651,15 @@ document.querySelectorAll('.nav-button').forEach(button => {
       const loadReceptionButton = event.target.closest('#loadReceptionButton');
       const newReceptionButton = event.target.closest('#newReceptionButton');
       const deleteReceptionButton = event.target.closest('#deleteReceptionButton');
+      const guidedLoadCustomerButton = event.target.closest('#guidedLoadCustomerButton');
+      const guidedCreateCustomerButton = event.target.closest('#guidedCreateCustomerButton');
+      const guidedClearCustomerButton = event.target.closest('#guidedClearCustomerButton');
+      const guidedLoadVehicleButton = event.target.closest('#guidedLoadVehicleButton');
+      const guidedCreateVehicleButton = event.target.closest('#guidedCreateVehicleButton');
+      const guidedPrepareNewVehicleButton = event.target.closest('#guidedPrepareNewVehicleButton');
+      const guidedClearVehicleButton = event.target.closest('#guidedClearVehicleButton');
+      const saveReceptionDiagnosticButton = event.target.closest('#saveReceptionDiagnosticButton');
+      const saveReceptionOrderButton = event.target.closest('#saveReceptionOrderButton');
       const loadDiagnosticButton = event.target.closest('#loadDiagnosticButton');
       const newDiagnosticButton = event.target.closest('#newDiagnosticButton');
       const deleteDiagnosticButton = event.target.closest('#deleteDiagnosticButton');
@@ -3517,6 +4673,9 @@ document.querySelectorAll('.nav-button').forEach(button => {
       const loadInvoiceOrderButton = event.target.closest('#loadInvoiceOrderButton');
       const resetInvoiceOrderButton = event.target.closest('#resetInvoiceOrderButton');
       const loadExistingInvoiceButton = event.target.closest('#loadExistingInvoiceButton');
+      const updateInvoiceButton = event.target.closest('#updateInvoiceButton');
+      const invoiceToPaymentButton = event.target.closest('#invoiceToPaymentButton');
+      const printInvoiceButton = event.target.closest('#printInvoiceButton');
       const voidInvoiceButton = event.target.closest('#voidInvoiceButton');
       const loadSaleProductButton = event.target.closest('#loadSaleProductButton');
       const resetSaleButton = event.target.closest('#resetSaleButton');
@@ -3553,6 +4712,42 @@ document.querySelectorAll('.nav-button').forEach(button => {
       }
       if (deleteVehicleButton) {
         deleteVehicleFromOperation();
+        return;
+      }
+      if (guidedLoadCustomerButton) {
+        guidedSelectExistingCustomer();
+        return;
+      }
+      if (guidedClearCustomerButton) {
+        clearGuidedCustomerFields();
+        return;
+      }
+      if (guidedCreateCustomerButton) {
+        guidedCreateCustomer();
+        return;
+      }
+      if (guidedLoadVehicleButton) {
+        guidedSelectExistingVehicle();
+        return;
+      }
+      if (guidedClearVehicleButton) {
+        clearGuidedVehicleSelection();
+        return;
+      }
+      if (guidedPrepareNewVehicleButton) {
+        prepareGuidedNewVehicle();
+        return;
+      }
+      if (guidedCreateVehicleButton) {
+        guidedCreateVehicle();
+        return;
+      }
+      if (saveReceptionDiagnosticButton) {
+        submitReception('diagnostic');
+        return;
+      }
+      if (saveReceptionOrderButton) {
+        submitReception('workOrder');
         return;
       }
       if (loadReceptionButton) {
@@ -3619,6 +4814,18 @@ document.querySelectorAll('.nav-button').forEach(button => {
         loadExistingInvoiceIntoOperation();
         return;
       }
+      if (updateInvoiceButton) {
+        updateInvoiceFromOperation();
+        return;
+      }
+      if (invoiceToPaymentButton) {
+        invoiceToPaymentFromOperation();
+        return;
+      }
+      if (printInvoiceButton) {
+        printInvoiceFromOperation();
+        return;
+      }
       if (voidInvoiceButton) {
         voidInvoiceFromOperation();
         return;
@@ -3675,6 +4882,18 @@ document.querySelectorAll('.nav-button').forEach(button => {
         resetPaymentOperation();
         return;
       }
+      if (createVehicleBrandButton) {
+        createVehicleBrand();
+        return;
+      }
+      if (createVehicleModelButton) {
+        createVehicleModel();
+        return;
+      }
+      if (reloadVehicleCatalogButton) {
+        loadView('vehicle-catalog');
+        return;
+      }
       if (createUserButton) {
         createAdminUser();
         return;
@@ -3720,6 +4939,8 @@ document.querySelectorAll('.nav-button').forEach(button => {
   </script>
 </body>
 </html>
+
+
 
 
 
